@@ -1,0 +1,101 @@
+"use client"
+
+import { Routes, Route, Navigate } from "react-router-dom"
+import { ThemeProvider } from "./components/theme-provider"
+import { Toaster } from "sonner"
+import { AuthProvider, useAuth } from "./contexts/AuthContext" // ✅ THIS is important
+
+// Layouts
+import DashboardLayout from "./layouts/DashboardLayout"
+
+// Pages
+import Login from "./pages/Login"
+import Register from "./pages/Register"
+import ClientDashboard from "./pages/client/Dashboard"
+import ClientSchedule from "./pages/client/Schedule"
+import ClientChat from "./pages/client/Chat"
+import TrainerDashboard from "./pages/trainer/Dashboard"
+import TrainerSchedule from "./pages/trainer/Schedule"
+import TrainerChat from "./pages/trainer/Chat"
+import AdminDashboard from "./pages/admin/Dashboard"
+import AdminUsers from "./pages/admin/Users"
+import AdminInventory from "./pages/admin/Inventory"
+import AdminPayments from "./pages/admin/Payments"
+
+// ✅ This has to come AFTER the import
+const ProtectedRoute = ({ children, allowedRoles }) => {
+  const { user, isAuthenticated } = useAuth()
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" />
+  }
+
+  if (allowedRoles && !allowedRoles.includes(user.role)) {
+    return <Navigate to={`/${user.role}/dashboard`} />
+  }
+
+  return children
+}
+
+function App() {
+  return (
+    <ThemeProvider defaultTheme="light" storageKey="gymfit-theme">
+      <AuthProvider>
+        <Routes>
+          {/* Auth Routes */}
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+
+          {/* Client Routes */}
+          <Route
+            path="/client"
+            element={
+              <ProtectedRoute allowedRoles={["client"]}>
+                <DashboardLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route path="dashboard" element={<ClientDashboard />} />
+            <Route path="schedule" element={<ClientSchedule />} />
+            <Route path="chat" element={<ClientChat />} />
+          </Route>
+
+          {/* Trainer Routes */}
+          <Route
+            path="/trainer"
+            element={
+              <ProtectedRoute allowedRoles={["trainer"]}>
+                <DashboardLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route path="dashboard" element={<TrainerDashboard />} />
+            <Route path="schedule" element={<TrainerSchedule />} />
+            <Route path="chat" element={<TrainerChat />} />
+          </Route>
+
+          {/* Admin Routes */}
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute allowedRoles={["admin", "owner"]}>
+                <DashboardLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route path="dashboard" element={<AdminDashboard />} />
+            <Route path="users" element={<AdminUsers />} />
+            <Route path="inventory" element={<AdminInventory />} />
+            <Route path="payments" element={<AdminPayments />} />
+          </Route>
+
+          {/* Default redirect */}
+          <Route path="*" element={<Navigate to="/login" />} />
+        </Routes>
+        <Toaster position="top-right" />
+      </AuthProvider>
+    </ThemeProvider>
+  )
+}
+
+export default App

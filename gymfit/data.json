@@ -1,0 +1,438 @@
+{
+  "users": [
+    {
+      "id": "1",
+      "name": "Admin User",
+      "username": "admin",
+      "email": "admin@gymfit.com",
+      "password": "password123",
+      "role": "admin",
+      "avatar": "https://ui-avatars.com/api/?name=Admin+User&background=random",
+      "createdAt": "2023-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "2",
+      "name": "John Trainer",
+      "username": "trainer",
+      "email": "trainer@gymfit.com",
+      "password": "password123",
+      "role": "trainer",
+      "avatar": "https://ui-avatars.com/api/?name=John+Trainer&background=random",
+      "createdAt": "2023-01-02T00:00:00.000Z"
+    },
+    {
+      "id": "3",
+      "name": "Sarah Trainer",
+      "username": "sarah",
+      "email": "sarah@gymfit.com",
+      "password": "password123",
+      "role": "trainer",
+      "avatar": "https://ui-avatars.com/api/?name=Sarah+Trainer&background=random",
+      "createdAt": "2023-01-03T00:00:00.000Z"
+    },
+    {
+      "id": "4",
+      "name": "Jane Client",
+      "username": "client",
+      "email": "client@gymfit.com",
+      "password": "password123",
+      "role": "client",
+      "avatar": "https://ui-avatars.com/api/?name=Jane+Client&background=random",
+      "createdAt": "2023-01-04T00:00:00.000Z"
+    },
+    {
+      "id": "5",
+      "name": "Mike Client",
+      "username": "mike",
+      "email": "mike@gymfit.com",
+      "password": "password123",
+      "role": "client",
+      "avatar": "https://ui-avatars.com/api/?name=Mike+Client&background=random",
+      "createdAt": "2023-01-05T00:00:00.000Z"
+    }
+  ],
+  "appointments": [
+    {
+      "id": "1",
+      "clientId": "4",
+      "trainerId": "2",
+      "date": "2025-04-15",
+      "time": "10:00:00",
+      "type": "Personal Training",
+      "status": "scheduled",
+      "isPaid": true,
+      "paidAt": "2025-04-10T14:30:00.000Z",
+      "notes": "Focus on upper body",
+      "createdAt": "2025-04-01T10:00:00.000Z"
+    },
+    {
+      "id": "2",
+      "clientId": "4",
+      "trainerId": "2",
+      "date": "2025-04-20",
+      "time": "11:00:00",
+      "type": "Personal Training",
+      "status": "scheduled",
+      "isPaid": false,
+      "notes": "Lower body workout",
+      "createdAt": "2025-04-02T11:00:00.000Z"
+    },
+    {
+      "id": "3",
+      "clientId": "5",
+      "trainerId": "3",
+      "date": "2025-04-16",
+      "time": "14:00:00",
+      "type": "Personal Training",
+      "status": "scheduled",
+      "isPaid": true,
+      "paidAt": "2025-04-10T15:30:00.000Z",
+      "notes": "Cardio session",
+      "createdAt": "2025-04-03T14:00:00.000Z"
+    },
+    {
+      "id": "4",
+      "clientId": "5",
+      "trainerId": "2",
+      "date": "2025-04-10",
+      "time": "09:00:00",
+      "type": "Personal Training",
+      "status": "cancelled",
+      "isPaid": false,
+      "notes": "Cancelled by client",
+      "createdAt": "2025-04-01T09:00:00.000Z"
+    },
+    {
+      "id": "5",
+      "clientId": "4",
+      "trainerId": "3",
+      "date": "2025-04-05",
+      "time": "16:00:00",
+      "type": "Personal Training",
+      "status": "scheduled",
+      "isPaid": true,
+      "paidAt": "2025-04-01T16:30:00.000Z",
+      "notes": "Completed session",
+      "createdAt": "2025-03-30T16:00:00.000Z"
+    },
+    {
+      "id": "e736",
+      "trainerId": "2",
+      "date": "2025-04-10",
+      "time": "14:00:00",
+      "type": "Personal Training",
+      "notes": "",
+      "status": "scheduled",
+      "clientId": "4",
+      "isPaid": false,
+      "createdAt": "2025-04-09T08:21:17.872Z"
+    }
+  ],
+  "conversations": [
+    {
+      "id": "58bc",
+      "participants": [
+        "4",
+        "2"
+      ],
+      "lastMessage": "yes",
+      "lastMessageTime": "2025-04-09T10:12:40.066Z",
+      "createdAt": "2025-04-09T10:10:25.079Z"
+    }
+  ],
+  "messages": [
+    {
+      "id": "1",
+      "conversationId": "1",
+      "senderId": "4",
+      "content": "Hi John, what time is our session tomorrow?",
+      "isRead": true,
+      "timestamp": "2025-04-09T18:30:00.000Z"
+    },
+    {
+      "id": "2",
+      "conversationId": "1",
+      "senderId": "2",
+      "content": "Hello Jane, we're scheduled for 10 AM. Looking forward to it!",
+      "isRead": true,
+      "timestamp": "2025-04-09T18:35:00.000Z"
+    },
+    {
+      "id": "3",
+      "conversationId": "1",
+      "senderId": "4",
+      "content": "Perfect, see you then!",
+      "isRead": true,
+      "timestamp": "2025-04-09T18:40:00.000Z"
+    },
+    {
+      "id": "4",
+      "conversationId": "2",
+      "senderId": "5",
+      "content": "Sarah, I'll bring my own yoga mat for tomorrow's session",
+      "isRead": true,
+      "timestamp": "2025-04-08T17:45:00.000Z"
+    },
+    {
+      "id": "5",
+      "conversationId": "2",
+      "senderId": "3",
+      "content": "That's great, Mike! We'll focus on flexibility tomorrow.",
+      "isRead": true,
+      "timestamp": "2025-04-08T17:50:00.000Z"
+    },
+    {
+      "id": "6",
+      "conversationId": "3",
+      "senderId": "4",
+      "content": "Can I get a receipt for my last payment?",
+      "isRead": true,
+      "timestamp": "2025-04-07T14:20:00.000Z"
+    },
+    {
+      "id": "7",
+      "conversationId": "3",
+      "senderId": "1",
+      "content": "Of course, Jane. I'll email it to you right away.",
+      "isRead": true,
+      "timestamp": "2025-04-07T14:25:00.000Z"
+    },
+    {
+      "id": "5b3b",
+      "conversationId": "1",
+      "senderId": "2",
+      "content": "hey pretty",
+      "isRead": true,
+      "timestamp": "2025-04-09T08:22:05.394Z"
+    },
+    {
+      "id": "c3cf",
+      "conversationId": "1",
+      "senderId": "4",
+      "content": "hey",
+      "isRead": true,
+      "timestamp": "2025-04-09T09:57:44.894Z"
+    },
+    {
+      "id": "0d8f",
+      "conversationId": "1",
+      "senderId": "2",
+      "content": "what's up?",
+      "isRead": true,
+      "timestamp": "2025-04-09T10:01:52.775Z"
+    },
+    {
+      "id": "557a",
+      "conversationId": "1",
+      "senderId": "4",
+      "content": "hello",
+      "isRead": true,
+      "timestamp": "2025-04-09T10:02:12.158Z"
+    },
+    {
+      "id": "30a6",
+      "conversationId": "58bc",
+      "senderId": "4",
+      "content": "hey ",
+      "isRead": true,
+      "timestamp": "2025-04-09T10:10:30.511Z"
+    },
+    {
+      "id": "4a53",
+      "conversationId": "58bc",
+      "senderId": "2",
+      "content": "what's up?",
+      "isRead": true,
+      "timestamp": "2025-04-09T10:11:02.823Z"
+    },
+    {
+      "id": "7df3",
+      "conversationId": "58bc",
+      "senderId": "4",
+      "content": "are you available at 3pm tomorrow?",
+      "isRead": true,
+      "timestamp": "2025-04-09T10:12:13.879Z"
+    },
+    {
+      "id": "1cc8",
+      "conversationId": "58bc",
+      "senderId": "2",
+      "content": "yes",
+      "isRead": true,
+      "timestamp": "2025-04-09T10:12:40.054Z"
+    }
+  ],
+  "notifications": [
+    {
+      "id": "1",
+      "userId": "4",
+      "type": "appointment_reminder",
+      "message": "Reminder: You have a session with John Trainer tomorrow at 10:00 AM",
+      "isRead": true,
+      "createdAt": "2025-04-09T10:00:00.000Z"
+    },
+    {
+      "id": "2",
+      "userId": "2",
+      "type": "new_appointment",
+      "message": "Jane Client has booked a session with you on April 20 at 11:00 AM",
+      "isRead": true,
+      "createdAt": "2025-04-02T11:05:00.000Z"
+    },
+    {
+      "id": "3",
+      "userId": "5",
+      "type": "payment_confirmation",
+      "message": "Your payment for the session on April 16 has been received",
+      "isRead": false,
+      "createdAt": "2025-04-10T15:35:00.000Z"
+    },
+    {
+      "id": "4",
+      "userId": "3",
+      "type": "cancelled_appointment",
+      "message": "Mike Client has cancelled the session scheduled for April 10",
+      "isRead": true,
+      "createdAt": "2025-04-08T09:15:00.000Z"
+    }
+  ],
+  "equipment": [
+    {
+      "id": "1",
+      "name": "Treadmill",
+      "categoryId": "1",
+      "brand": "LifeFitness",
+      "model": "T5",
+      "serialNumber": "LF-T5-12345",
+      "purchaseDate": "2023-01-15",
+      "status": "available",
+      "lastMaintenance": "2025-03-01",
+      "maintenanceLogs": [
+        {
+          "id": "1",
+          "description": "Regular maintenance",
+          "performedBy": "1",
+          "timestamp": "2025-03-01T10:00:00.000Z"
+        }
+      ],
+      "notes": "Located in cardio area",
+      "addedBy": "1",
+      "createdAt": "2023-01-15T10:00:00.000Z",
+      "updatedAt": "2025-03-01T10:00:00.000Z"
+    },
+    {
+      "id": "2",
+      "name": "Bench Press",
+      "categoryId": "2",
+      "brand": "Rogue",
+      "model": "Flat Utility Bench",
+      "serialNumber": "RG-FUB-67890",
+      "purchaseDate": "2023-02-10",
+      "status": "maintenance",
+      "lastMaintenance": "2025-04-05",
+      "maintenanceLogs": [
+        {
+          "id": "2",
+          "description": "Padding replacement",
+          "performedBy": "1",
+          "timestamp": "2025-04-05T14:00:00.000Z"
+        }
+      ],
+      "notes": "Needs new padding",
+      "addedBy": "1",
+      "createdAt": "2023-02-10T14:00:00.000Z",
+      "updatedAt": "2025-04-05T14:00:00.000Z"
+    },
+    {
+      "id": "3",
+      "name": "Dumbbells Set",
+      "categoryId": "2",
+      "brand": "Hammer Strength",
+      "model": "Rubber Hex",
+      "serialNumber": "HS-RH-54321",
+      "purchaseDate": "2023-03-05",
+      "status": "available",
+      "lastMaintenance": "2025-02-15",
+      "maintenanceLogs": [
+        {
+          "id": "3",
+          "description": "Cleaning and inspection",
+          "performedBy": "1",
+          "timestamp": "2025-02-15T11:00:00.000Z"
+        }
+      ],
+      "notes": "Complete set 5-50 lbs",
+      "addedBy": "1",
+      "createdAt": "2023-03-05T11:00:00.000Z",
+      "updatedAt": "2025-02-15T11:00:00.000Z"
+    },
+    {
+      "id": "4",
+      "name": "Rowing Machine",
+      "categoryId": "1",
+      "brand": "Concept2",
+      "model": "Model D",
+      "serialNumber": "C2-MD-98765",
+      "purchaseDate": "2023-04-20",
+      "status": "available",
+      "lastMaintenance": "2025-03-20",
+      "maintenanceLogs": [
+        {
+          "id": "4",
+          "description": "Chain lubrication",
+          "performedBy": "1",
+          "timestamp": "2025-03-20T09:00:00.000Z"
+        }
+      ],
+      "notes": "Located in cardio area",
+      "addedBy": "1",
+      "createdAt": "2023-04-20T09:00:00.000Z",
+      "updatedAt": "2025-03-20T09:00:00.000Z"
+    },
+    {
+      "id": "5",
+      "name": "Leg Press Machine",
+      "categoryId": "3",
+      "brand": "Cybex",
+      "model": "Eagle",
+      "serialNumber": "CY-EG-24680",
+      "purchaseDate": "2023-05-15",
+      "status": "out_of_order",
+      "lastMaintenance": "2025-04-01",
+      "maintenanceLogs": [
+        {
+          "id": "5",
+          "description": "Hydraulic system failure",
+          "performedBy": "1",
+          "timestamp": "2025-04-01T13:00:00.000Z"
+        }
+      ],
+      "notes": "Waiting for replacement parts",
+      "addedBy": "1",
+      "createdAt": "2023-05-15T13:00:00.000Z",
+      "updatedAt": "2025-04-01T13:00:00.000Z"
+    }
+  ],
+  "categories": [
+    {
+      "id": "1",
+      "name": "Cardio",
+      "description": "Cardiovascular equipment"
+    },
+    {
+      "id": "2",
+      "name": "Strength",
+      "description": "Free weights and strength training equipment"
+    },
+    {
+      "id": "3",
+      "name": "Machines",
+      "description": "Weight machines and specialized equipment"
+    },
+    {
+      "id": "4",
+      "name": "Accessories",
+      "description": "Mats, balls, and other accessories"
+    }
+  ]
+}

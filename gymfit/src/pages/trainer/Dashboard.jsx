@@ -1,0 +1,294 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import { useAuth } from "../../contexts/AuthContext"
+import { useSchedule } from "../../contexts/ScheduleContext"
+import { Calendar, Clock, Dumbbell, User } from "lucide-react"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { useNavigate } from "react-router-dom"
+import axios from "axios"
+import { format } from "date-fns"
+
+const TrainerDashboard = () => {
+  const { user } = useAuth()
+  const { appointments, fetchAppointments } = useSchedule()
+  const [clients, setClients] = useState([])
+  const [stats, setStats] = useState({
+    totalSessions: 0,
+    upcomingSessions: 0,
+    completedSessions: 0,
+    cancelledSessions: 0,
+  })
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    fetchAppointments()
+    fetchClients()
+  }, [])
+
+  useEffect(() => {
+    if (appointments.length > 0) {
+      calculateStats()
+    }
+  }, [appointments])
+
+  const fetchClients = async () => {
+    try {
+      const response = await axios.get("http://localhost:3001/users?role=client")
+      setClients(response.data)
+    } catch (error) {
+      console.error("Error fetching clients:", error)
+    }
+  }
+
+  const calculateStats = () => {
+    const now = new Date()
+
+    const upcomingAppointments = appointments.filter(
+      (app) => new Date(`${app.date}T${app.time}`) > now && app.status !== "cancelled",
+    )
+
+    const completedAppointments = appointments.filter(
+      (app) => new Date(`${app.date}T${app.time}`) < now && app.status !== "cancelled",
+    )
+
+    const cancelledAppointments = appointments.filter((app) => app.status === "cancelled")
+
+    setStats({
+      totalSessions: appointments.length,
+      upcomingSessions: upcomingAppointments.length,
+      completedSessions: completedAppointments.length,
+      cancelledSessions: cancelledAppointments.length,
+    })
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col space-y-2">
+        <h2 className="text-3xl font-bold tracking-tight">Welcome back, {user?.name}!</h2>
+        <p className="text-muted-foreground">Here's an overview of your training schedule and clients.</p>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Sessions</CardTitle>
+            <Calendar className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.totalSessions}</div>
+            <p className="text-xs text-muted-foreground">All time sessions</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Upcoming</CardTitle>
+            <Clock className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.upcomingSessions}</div>
+            <p className="text-xs text-muted-foreground">Sessions scheduled</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Completed</CardTitle>
+            <Dumbbell className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.completedSessions}</div>
+            <p className="text-xs text-muted-foreground">Sessions completed</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Cancelled</CardTitle>
+            <Calendar className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.cancelledSessions}</div>
+            <p className="text-xs text-muted-foreground">Sessions cancelled</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card className="col-span-1">
+          <CardHeader>
+            <CardTitle>Today's Schedule</CardTitle>
+            <CardDescription>Your sessions for today</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {appointments
+                .filter((app) => {
+                  const today = new Date()
+                  const appDate = new Date(app.date)
+                  return (
+                    appDate.getDate() === today.getDate() &&
+                    appDate.getMonth() === today.getMonth() &&
+                    appDate.getFullYear() === today.getFullYear() &&
+                    app.status !== "cancelled"
+                  )
+                })
+                .sort((a, b) => new Date(`2000-01-01T${a.time}`) - new Date(`2000-01-01T${b.time}`))
+                .map((appointment) => {
+                  const client = clients.find((c) => c.id === appointment.clientId)
+                  return (
+                    <div key={appointment.id} className="flex items-center space-x-4 rounded-md border p-4">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                        <User className="h-5 w-5 text-primary" />
+                      </div>
+                      <div className="flex-1 space-y-1">
+                        <p className="text-sm font-medium leading-none">{client?.name || "Unknown Client"}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {format(new Date(`2000-01-01T${appointment.time}`), "h:mm a")}
+                        </p>
+                      </div>
+                      <Badge variant={appointment.isPaid ? "outline" : "secondary"}>
+                        {appointment.isPaid ? "Paid" : "Unpaid"}
+                      </Badge>
+                    </div>
+                  )
+                })}
+
+              {appointments.filter((app) => {
+                const today = new Date()
+                const appDate = new Date(app.date)
+                return (
+                  appDate.getDate() === today.getDate() &&
+                  appDate.getMonth() === today.getMonth() &&
+                  appDate.getFullYear() === today.getFullYear() &&
+                  app.status !== "cancelled"
+                )
+              }).length === 0 && (
+                <div className="flex flex-col items-center justify-center h-24 space-y-2">
+                  <p className="text-sm text-muted-foreground">No sessions scheduled for today</p>
+                  <Button size="sm" onClick={() => navigate("/trainer/schedule")}>
+                    View Schedule
+                  </Button>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="col-span-1">
+          <CardHeader>
+            <CardTitle>Your Clients</CardTitle>
+            <CardDescription>Clients you're currently training</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {appointments
+                .filter((app) => app.status !== "cancelled")
+                .map((app) => app.clientId)
+                .filter((clientId, index, self) => self.indexOf(clientId) === index)
+                .slice(0, 5)
+                .map((clientId) => {
+                  const client = clients.find((c) => c.id === clientId)
+                  if (!client) return null
+
+                  return (
+                    <div key={client.id} className="flex items-center space-x-4 rounded-md border p-4">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                        <User className="h-5 w-5 text-primary" />
+                      </div>
+                      <div className="flex-1 space-y-1">
+                        <p className="text-sm font-medium leading-none">{client.name}</p>
+                        <p className="text-sm text-muted-foreground">Client</p>
+                      </div>
+                      <Button size="sm" variant="ghost" onClick={() => navigate("/trainer/chat")}>
+                        Message
+                      </Button>
+                    </div>
+                  )
+                })}
+
+              {appointments
+                .filter((app) => app.status !== "cancelled")
+                .map((app) => app.clientId)
+                .filter((clientId, index, self) => self.indexOf(clientId) === index).length === 0 && (
+                <div className="flex flex-col items-center justify-center h-24 space-y-2">
+                  <p className="text-sm text-muted-foreground">No clients yet</p>
+                </div>
+              )}
+
+              {appointments
+                .filter((app) => app.status !== "cancelled")
+                .map((app) => app.clientId)
+                .filter((clientId, index, self) => self.indexOf(clientId) === index).length > 5 && (
+                <Button variant="outline" className="w-full" onClick={() => navigate("/trainer/clients")}>
+                  View All Clients
+                </Button>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Upcoming Sessions</CardTitle>
+          <CardDescription>Your scheduled sessions for the next 7 days</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {appointments
+              .filter((app) => {
+                const now = new Date()
+                const nextWeek = new Date()
+                nextWeek.setDate(nextWeek.getDate() + 7)
+                const appDate = new Date(`${app.date}T${app.time}`)
+                return appDate > now && appDate <= nextWeek && app.status !== "cancelled"
+              })
+              .sort((a, b) => new Date(`${a.date}T${a.time}`) - new Date(`${b.date}T${b.time}`))
+              .map((appointment) => {
+                const client = clients.find((c) => c.id === appointment.clientId)
+                return (
+                  <div key={appointment.id} className="flex items-center space-x-4 rounded-md border p-4">
+                    <div className="flex-1 space-y-1">
+                      <p className="text-sm font-medium leading-none">
+                        Session with {client?.name || "Unknown Client"}
+                      </p>
+                      <div className="flex items-center text-sm text-muted-foreground">
+                        <Calendar className="mr-1 h-4 w-4" />
+                        {format(new Date(appointment.date), "MMMM d, yyyy")}
+                        <Clock className="ml-2 mr-1 h-4 w-4" />
+                        {format(new Date(`2000-01-01T${appointment.time}`), "h:mm a")}
+                      </div>
+                    </div>
+                    <Badge variant={appointment.isPaid ? "outline" : "secondary"}>
+                      {appointment.isPaid ? "Paid" : "Unpaid"}
+                    </Badge>
+                  </div>
+                )
+              })}
+
+            {appointments.filter((app) => {
+              const now = new Date()
+              const nextWeek = new Date()
+              nextWeek.setDate(nextWeek.getDate() + 7)
+              const appDate = new Date(`${app.date}T${app.time}`)
+              return appDate > now && appDate <= nextWeek && app.status !== "cancelled"
+            }).length === 0 && (
+              <div className="flex flex-col items-center justify-center h-24 space-y-2">
+                <p className="text-sm text-muted-foreground">No upcoming sessions in the next 7 days</p>
+                <Button size="sm" onClick={() => navigate("/trainer/schedule")}>
+                  View Full Schedule
+                </Button>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
+export default TrainerDashboard
