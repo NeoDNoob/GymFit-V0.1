@@ -13,14 +13,25 @@ export const AuthProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [loading, setLoading] = useState(true)
 
+  // Load user from localStorage on initial render
   useEffect(() => {
-    // Check if user is already logged in
-    const storedUser = localStorage.getItem("gymfit-user")
-    if (storedUser) {
-      setUser(JSON.parse(storedUser))
-      setIsAuthenticated(true)
+    const loadUser = () => {
+      try {
+        const storedUser = localStorage.getItem("gymfit-user")
+        if (storedUser) {
+          const parsedUser = JSON.parse(storedUser)
+          setUser(parsedUser)
+          setIsAuthenticated(true)
+        }
+      } catch (error) {
+        console.error("Error loading user from localStorage:", error)
+        localStorage.removeItem("gymfit-user")
+      } finally {
+        setLoading(false)
+      }
     }
-    setLoading(false)
+
+    loadUser()
   }, [])
 
   const login = async (username, password) => {
@@ -45,6 +56,7 @@ export const AuthProvider = ({ children }) => {
       // Remove password from user object before storing
       const { password: _, ...userWithoutPassword } = user
 
+      // Store user in state and localStorage
       setUser(userWithoutPassword)
       setIsAuthenticated(true)
       localStorage.setItem("gymfit-user", JSON.stringify(userWithoutPassword))
@@ -54,7 +66,7 @@ export const AuthProvider = ({ children }) => {
     } catch (error) {
       console.error("Login error:", error)
       toast.error("An error occurred during login")
-      throw error // Re-throw the error so it can be caught in the component
+      return false
     } finally {
       setLoading(false)
     }
@@ -88,6 +100,7 @@ export const AuthProvider = ({ children }) => {
       // Remove password from user object before storing
       const { password: _, ...userWithoutPassword } = response.data
 
+      // Store user in state and localStorage
       setUser(userWithoutPassword)
       setIsAuthenticated(true)
       localStorage.setItem("gymfit-user", JSON.stringify(userWithoutPassword))
@@ -97,7 +110,7 @@ export const AuthProvider = ({ children }) => {
     } catch (error) {
       console.error("Registration error:", error)
       toast.error("An error occurred during registration")
-      throw error // Re-throw the error so it can be caught in the component
+      return false
     } finally {
       setLoading(false)
     }
@@ -109,6 +122,27 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem("gymfit-user")
     toast.success("Logged out successfully")
   }
+
+  // Verify user session periodically
+  useEffect(() => {
+    if (user) {
+      const verifyUser = async () => {
+        try {
+          const response = await axios.get(`http://localhost:3001/users/${user.id}`)
+          if (!response.data) {
+            // User no longer exists in the database
+            logout()
+          }
+        } catch (error) {
+          console.error("Error verifying user:", error)
+        }
+      }
+
+      // Verify user every 5 minutes
+      const interval = setInterval(verifyUser, 5 * 60 * 1000)
+      return () => clearInterval(interval)
+    }
+  }, [user])
 
   const value = {
     user,

@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useContext, useState, useEffect } from "react"
+import { createContext, useContext, useState, useEffect, useRef } from "react"
 import axios from "axios"
 import { toast } from "sonner"
 import { useAuth } from "./AuthContext"
@@ -13,16 +13,29 @@ export const ScheduleProvider = ({ children }) => {
   const { user } = useAuth()
   const [appointments, setAppointments] = useState([])
   const [loading, setLoading] = useState(true)
+  const [refreshTrigger, setRefreshTrigger] = useState(0)
+  const pollingInterval = useRef(null)
 
   useEffect(() => {
     if (user) {
       fetchAppointments()
-    }
-  }, [user])
 
-  const fetchAppointments = async () => {
+      // Set up polling for real-time updates
+      pollingInterval.current = setInterval(() => {
+        fetchAppointments(true)
+      }, 10000) // Poll every 10 seconds
+    }
+
+    return () => {
+      if (pollingInterval.current) {
+        clearInterval(pollingInterval.current)
+      }
+    }
+  }, [user, refreshTrigger])
+
+  const fetchAppointments = async (silent = false) => {
     try {
-      setLoading(true)
+      if (!silent) setLoading(true)
       let url = "http://localhost:3001/appointments"
 
       // Filter appointments based on user role
@@ -33,13 +46,21 @@ export const ScheduleProvider = ({ children }) => {
       }
 
       const response = await axios.get(url)
-      setAppointments(response.data)
+
+      // Only update state if there are changes
+      if (JSON.stringify(response.data) !== JSON.stringify(appointments)) {
+        setAppointments(response.data)
+      }
     } catch (error) {
       console.error("Error fetching appointments:", error)
-      toast.error("Failed to load appointments")
+      if (!silent) toast.error("Failed to load appointments")
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
+  }
+
+  const refreshAppointments = () => {
+    setRefreshTrigger((prev) => prev + 1)
   }
 
   const bookAppointment = async (appointmentData) => {
@@ -65,7 +86,8 @@ export const ScheduleProvider = ({ children }) => {
         createdAt: new Date().toISOString(),
       })
 
-      setAppointments([...appointments, response.data])
+      // Update local state immediately for real-time feel
+      setAppointments((prev) => [...prev, response.data])
       toast.success("Appointment booked successfully")
 
       // Create notification for trainer
@@ -100,7 +122,7 @@ export const ScheduleProvider = ({ children }) => {
         status: "cancelled",
       })
 
-      // Update local state
+      // Update local state immediately
       setAppointments(appointments.map((app) => (app.id === appointmentId ? { ...app, status: "cancelled" } : app)))
 
       toast.success("Appointment cancelled successfully")
@@ -135,7 +157,7 @@ export const ScheduleProvider = ({ children }) => {
         paidAt: new Date().toISOString(),
       })
 
-      // Update local state
+      // Update local state immediately
       setAppointments(
         appointments.map((app) =>
           app.id === appointmentId ? { ...app, isPaid: true, paidAt: new Date().toISOString() } : app,
@@ -157,6 +179,7 @@ export const ScheduleProvider = ({ children }) => {
     appointments,
     loading,
     fetchAppointments,
+    refreshAppointments,
     bookAppointment,
     cancelAppointment,
     markAsPaid,

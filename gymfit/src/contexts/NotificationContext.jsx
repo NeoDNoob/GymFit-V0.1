@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useContext, useState, useEffect } from "react"
+import { createContext, useContext, useState, useEffect, useRef } from "react"
 import axios from "axios"
 import { toast } from "sonner"
 import { useAuth } from "./AuthContext"
@@ -14,32 +14,55 @@ export const NotificationProvider = ({ children }) => {
   const [notifications, setNotifications] = useState([])
   const [unreadCount, setUnreadCount] = useState(0)
   const [loading, setLoading] = useState(true)
+  const pollingInterval = useRef(null)
 
   useEffect(() => {
     if (user) {
       fetchNotifications()
 
       // Set up polling for new notifications
-      const interval = setInterval(fetchNotifications, 30000) // Check every 30 seconds
+      pollingInterval.current = setInterval(fetchNotifications, 10000) // Check every 10 seconds
 
-      return () => clearInterval(interval)
+      return () => clearInterval(pollingInterval.current)
     }
   }, [user])
 
-  const fetchNotifications = async () => {
+  const fetchNotifications = async (silent = true) => {
     if (!user) return
 
     try {
+      if (!silent) setLoading(true)
+
       const response = await axios.get(
         `http://localhost:3001/notifications?userId=${user.id}&_sort=createdAt&_order=desc`,
       )
 
-      setNotifications(response.data)
-      setUnreadCount(response.data.filter((notif) => !notif.isRead).length)
+      // Only update state if there are changes
+      if (JSON.stringify(response.data) !== JSON.stringify(notifications)) {
+        const previousUnreadCount = unreadCount
+        const newNotifications = response.data
+        const newUnreadCount = newNotifications.filter((notif) => !notif.isRead).length
+
+        setNotifications(newNotifications)
+        setUnreadCount(newUnreadCount)
+
+        // If there are new unread notifications, show a toast
+        if (newUnreadCount > previousUnreadCount && previousUnreadCount > 0) {
+          const newUnreadNotifications = newNotifications.filter(
+            (notif) => !notif.isRead && !notifications.some((n) => n.id === notif.id),
+          )
+
+          if (newUnreadNotifications.length > 0) {
+            toast.info(
+              `You have ${newUnreadNotifications.length} new notification${newUnreadNotifications.length > 1 ? "s" : ""}`,
+            )
+          }
+        }
+      }
     } catch (error) {
       console.error("Error fetching notifications:", error)
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
   }
 
@@ -91,6 +114,11 @@ export const NotificationProvider = ({ children }) => {
         isRead: false,
         createdAt: new Date().toISOString(),
       })
+
+      // If the notification is for the current user, refresh notifications
+      if (userId === user.id) {
+        fetchNotifications()
+      }
 
       return true
     } catch (error) {

@@ -72,7 +72,7 @@
       "date": "2025-04-20",
       "time": "11:00:00",
       "type": "Personal Training",
-      "status": "scheduled",
+      "status": "cancelled",
       "isPaid": false,
       "notes": "Lower body workout",
       "createdAt": "2025-04-02T11:00:00.000Z"
@@ -122,10 +122,23 @@
       "time": "14:00:00",
       "type": "Personal Training",
       "notes": "",
-      "status": "scheduled",
+      "status": "cancelled",
       "clientId": "4",
       "isPaid": false,
       "createdAt": "2025-04-09T08:21:17.872Z"
+    },
+    {
+      "id": "e3d3",
+      "trainerId": "2",
+      "date": "2025-04-10",
+      "time": "15:00:00",
+      "type": "Personal Training",
+      "notes": "",
+      "status": "scheduled",
+      "clientId": "4",
+      "isPaid": true,
+      "createdAt": "2025-04-10T01:54:01.762Z",
+      "paidAt": "2025-04-10T01:54:14.840Z"
     }
   ],
   "conversations": [
@@ -135,8 +148,8 @@
         "4",
         "2"
       ],
-      "lastMessage": "yes",
-      "lastMessageTime": "2025-04-09T10:12:40.066Z",
+      "lastMessage": "hi",
+      "lastMessageTime": "2025-04-10T04:06:55.960Z",
       "createdAt": "2025-04-09T10:10:25.079Z"
     }
   ],
@@ -260,6 +273,110 @@
       "content": "yes",
       "isRead": true,
       "timestamp": "2025-04-09T10:12:40.054Z"
+    },
+    {
+      "id": "7f16",
+      "conversationId": "58bc",
+      "senderId": "4",
+      "content": "weh?",
+      "isRead": true,
+      "timestamp": "2025-04-10T01:05:33.701Z"
+    },
+    {
+      "id": "8607",
+      "conversationId": "58bc",
+      "senderId": "4",
+      "content": "hello?",
+      "isRead": true,
+      "timestamp": "2025-04-10T01:11:44.612Z"
+    },
+    {
+      "id": "e46e",
+      "conversationId": "58bc",
+      "senderId": "2",
+      "content": "mamaya in game",
+      "isRead": true,
+      "timestamp": "2025-04-10T01:12:04.635Z"
+    },
+    {
+      "id": "5f7a",
+      "conversationId": "58bc",
+      "senderId": "2",
+      "content": "ok na",
+      "isRead": true,
+      "timestamp": "2025-04-10T01:57:19.778Z"
+    },
+    {
+      "id": "3371",
+      "conversationId": "58bc",
+      "senderId": "4",
+      "content": "wala na tampo na ako",
+      "isRead": true,
+      "timestamp": "2025-04-10T01:57:32.330Z"
+    },
+    {
+      "id": "2d34",
+      "conversationId": "58bc",
+      "senderId": "2",
+      "content": "sorry na",
+      "isRead": true,
+      "timestamp": "2025-04-10T01:57:43.874Z"
+    },
+    {
+      "id": "5f10",
+      "conversationId": "58bc",
+      "senderId": "4",
+      "content": "hmp",
+      "isRead": true,
+      "timestamp": "2025-04-10T01:57:47.746Z"
+    },
+    {
+      "id": "ee4e",
+      "conversationId": "58bc",
+      "senderId": "2",
+      "content": "uy",
+      "isRead": true,
+      "timestamp": "2025-04-10T01:59:05.258Z"
+    },
+    {
+      "id": "a0e7",
+      "conversationId": "58bc",
+      "senderId": "4",
+      "content": "gusto ko jabee",
+      "isRead": true,
+      "timestamp": "2025-04-10T01:59:15.298Z"
+    },
+    {
+      "id": "e10a",
+      "conversationId": "58bc",
+      "senderId": "2",
+      "content": "anla wala akoong pera",
+      "isRead": true,
+      "timestamp": "2025-04-10T01:59:20.730Z"
+    },
+    {
+      "id": "d41f",
+      "conversationId": "58bc",
+      "senderId": "4",
+      "content": "eeeeh",
+      "isRead": true,
+      "timestamp": "2025-04-10T01:59:26.139Z"
+    },
+    {
+      "id": "fa5c",
+      "conversationId": "58bc",
+      "senderId": "2",
+      "content": "arte mo",
+      "isRead": true,
+      "timestamp": "2025-04-10T01:59:31.466Z"
+    },
+    {
+      "id": "588a",
+      "conversationId": "58bc",
+      "senderId": "2",
+      "content": "hi",
+      "isRead": false,
+      "timestamp": "2025-04-10T04:06:55.920Z"
     }
   ],
   "notifications": [
@@ -294,6 +411,30 @@
       "message": "Mike Client has cancelled the session scheduled for April 10",
       "isRead": true,
       "createdAt": "2025-04-08T09:15:00.000Z"
+    },
+    {
+      "id": "74a2",
+      "userId": "2",
+      "type": "cancelled_appointment",
+      "message": "Appointment for 2025-04-20 at 11:00:00 has been cancelled",
+      "isRead": true,
+      "createdAt": "2025-04-10T01:10:02.220Z"
+    },
+    {
+      "id": "476d",
+      "userId": "2",
+      "type": "cancelled_appointment",
+      "message": "Appointment for 2025-04-10 at 14:00:00 has been cancelled",
+      "isRead": true,
+      "createdAt": "2025-04-10T01:53:35.204Z"
+    },
+    {
+      "id": "8d6d",
+      "userId": "2",
+      "type": "new_appointment",
+      "message": "New appointment booked for 2025-04-10 at 15:00:00",
+      "isRead": true,
+      "createdAt": "2025-04-10T01:54:01.777Z"
     }
   ],
   "equipment": [

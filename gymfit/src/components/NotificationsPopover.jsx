@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Bell } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -12,6 +12,16 @@ import { formatDistanceToNow } from "date-fns"
 const NotificationsPopover = () => {
   const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications()
   const [open, setOpen] = useState(false)
+  const [animateCount, setAnimateCount] = useState(false)
+
+  useEffect(() => {
+    // Animate the badge when new notifications arrive
+    if (unreadCount > 0) {
+      setAnimateCount(true)
+      const timer = setTimeout(() => setAnimateCount(false), 1000)
+      return () => clearTimeout(timer)
+    }
+  }, [unreadCount])
 
   const handleMarkAsRead = (id) => {
     markAsRead(id)
@@ -24,20 +34,24 @@ const NotificationsPopover = () => {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative">
+        <Button variant="ghost" size="icon" className="relative hover:bg-primary/5 rounded-full">
           <Bell className="h-5 w-5" />
           {unreadCount > 0 && (
-            <Badge className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs">
+            <Badge
+              className={`absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs shadow-md ${
+                animateCount ? "animate-pulse" : ""
+              }`}
+            >
               {unreadCount}
             </Badge>
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-80 p-0" align="end">
+      <PopoverContent className="w-80 p-0 shadow-lg animate-fade-in" align="end">
         <div className="flex items-center justify-between p-4 border-b">
           <h3 className="font-medium">Notifications</h3>
           {unreadCount > 0 && (
-            <Button variant="ghost" size="sm" onClick={handleMarkAllAsRead}>
+            <Button variant="ghost" size="sm" onClick={handleMarkAllAsRead} className="text-xs h-8">
               Mark all as read
             </Button>
           )}
@@ -53,13 +67,15 @@ const NotificationsPopover = () => {
               {notifications.map((notification) => (
                 <div
                   key={notification.id}
-                  className={`p-4 hover:bg-accent transition-colors ${!notification.isRead ? "bg-accent/50" : ""}`}
+                  className={`p-4 hover:bg-accent transition-colors cursor-pointer ${
+                    !notification.isRead ? "bg-primary/5" : ""
+                  }`}
                   onClick={() => handleMarkAsRead(notification.id)}
                 >
                   <div className="flex justify-between items-start">
                     <p className="text-sm">{notification.message}</p>
                     {!notification.isRead && (
-                      <Badge variant="secondary" className="ml-2">
+                      <Badge variant="secondary" className="ml-2 badge-enhanced">
                         New
                       </Badge>
                     )}

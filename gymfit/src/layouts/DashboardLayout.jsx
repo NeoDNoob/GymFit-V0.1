@@ -112,11 +112,13 @@ const DashboardLayout = () => {
         <NotificationProvider>
           <InventoryProvider>
             <SidebarProvider>
-              <div className="flex h-screen bg-background">
-                <Sidebar>
-                  <SidebarHeader className="flex items-center px-4 py-2">
+              <div className="flex h-screen w-full bg-background">
+                <Sidebar className="shadow-xl border-r border-border/30">
+                  <SidebarHeader className="flex items-center px-4 py-3">
                     <div className="flex items-center space-x-2">
-                      <Dumbbell className="h-6 w-6 text-primary" />
+                      <div className="bg-primary/10 p-1.5 rounded-md">
+                        <Dumbbell className="h-5 w-5 text-primary" />
+                      </div>
                       <h1 className="text-xl font-bold">GymFit</h1>
                     </div>
                   </SidebarHeader>
@@ -129,6 +131,7 @@ const DashboardLayout = () => {
                             asChild
                             isActive={currentPath === item.path}
                             onClick={() => navigate(item.path)}
+                            className="transition-all duration-200 hover:translate-x-1"
                           >
                             <button>
                               <item.icon className="h-5 w-5" />
@@ -144,8 +147,11 @@ const DashboardLayout = () => {
                     <div className="flex items-center justify-between">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" className="flex items-center space-x-2 w-full justify-start px-2">
-                            <Avatar className="h-8 w-8">
+                          <Button
+                            variant="ghost"
+                            className="flex items-center space-x-2 w-full justify-start px-2 hover:bg-primary/5"
+                          >
+                            <Avatar className="h-8 w-8 avatar-enhanced">
                               <AvatarImage src={user?.avatar} alt={user?.name} />
                               <AvatarFallback>{user?.name?.charAt(0)}</AvatarFallback>
                             </Avatar>
@@ -156,19 +162,22 @@ const DashboardLayout = () => {
                             <ChevronDown className="h-4 w-4 ml-auto" />
                           </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-56">
+                        <DropdownMenuContent align="end" className="w-56 shadow-lg animate-fade-in">
                           <DropdownMenuLabel>My Account</DropdownMenuLabel>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem>
+                          <DropdownMenuItem className="cursor-pointer">
                             <User className="mr-2 h-4 w-4" />
                             <span>Profile</span>
                           </DropdownMenuItem>
-                          <DropdownMenuItem>
+                          <DropdownMenuItem className="cursor-pointer">
                             <Settings className="mr-2 h-4 w-4" />
                             <span>Settings</span>
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem onClick={handleLogout}>
+                          <DropdownMenuItem
+                            onClick={handleLogout}
+                            className="cursor-pointer text-destructive focus:text-destructive"
+                          >
                             <LogOut className="mr-2 h-4 w-4" />
                             <span>Log out</span>
                           </DropdownMenuItem>
@@ -178,8 +187,8 @@ const DashboardLayout = () => {
                   </SidebarFooter>
                 </Sidebar>
 
-                <div className="flex flex-col flex-1 overflow-hidden">
-                  <header className="flex items-center justify-between px-6 py-4 border-b">
+                <div className="flex flex-col flex-1 w-full overflow-hidden">
+                  <header className="flex items-center justify-between px-6 py-4 border-b border-border/30 shadow-sm w-full bg-background/95 backdrop-blur-sm">
                     <div className="flex items-center">
                       <SidebarTrigger />
                       <h1 className="text-xl font-semibold ml-4">
@@ -192,26 +201,29 @@ const DashboardLayout = () => {
 
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
-                            <Avatar className="h-8 w-8">
+                          <Button variant="ghost" size="icon" className="rounded-full hover:bg-primary/5">
+                            <Avatar className="h-8 w-8 avatar-enhanced">
                               <AvatarImage src={user?.avatar} alt={user?.name} />
                               <AvatarFallback>{user?.name?.charAt(0)}</AvatarFallback>
                             </Avatar>
                           </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
+                        <DropdownMenuContent align="end" className="shadow-lg animate-fade-in">
                           <DropdownMenuLabel>My Account</DropdownMenuLabel>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem>
+                          <DropdownMenuItem className="cursor-pointer">
                             <User className="mr-2 h-4 w-4" />
                             <span>Profile</span>
                           </DropdownMenuItem>
-                          <DropdownMenuItem>
+                          <DropdownMenuItem className="cursor-pointer">
                             <Settings className="mr-2 h-4 w-4" />
                             <span>Settings</span>
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem onClick={handleLogout}>
+                          <DropdownMenuItem
+                            onClick={handleLogout}
+                            className="cursor-pointer text-destructive focus:text-destructive"
+                          >
                             <LogOut className="mr-2 h-4 w-4" />
                             <span>Log out</span>
                           </DropdownMenuItem>
@@ -220,8 +232,10 @@ const DashboardLayout = () => {
                     </div>
                   </header>
 
-                  <main className="flex-1 overflow-y-auto p-6">
-                    <Outlet />
+                  <main className="flex-1 overflow-y-auto p-6 w-full bg-background/50">
+                    <div className="animate-fade-in">
+                      <Outlet />
+                    </div>
                   </main>
                 </div>
               </div>

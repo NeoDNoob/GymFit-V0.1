@@ -3,7 +3,7 @@
 import { Routes, Route, Navigate } from "react-router-dom"
 import { ThemeProvider } from "./components/theme-provider"
 import { Toaster } from "sonner"
-import { AuthProvider, useAuth } from "./contexts/AuthContext" // ✅ THIS is important
+import { AuthProvider, useAuth } from "./contexts/AuthContext"
 
 // Layouts
 import DashboardLayout from "./layouts/DashboardLayout"
@@ -22,9 +22,18 @@ import AdminUsers from "./pages/admin/Users"
 import AdminInventory from "./pages/admin/Inventory"
 import AdminPayments from "./pages/admin/Payments"
 
-// ✅ This has to come AFTER the import
+// Protected Route Component
 const ProtectedRoute = ({ children, allowedRoles }) => {
-  const { user, isAuthenticated } = useAuth()
+  const { user, isAuthenticated, loading } = useAuth()
+
+  // Show loading state while checking authentication
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
+      </div>
+    )
+  }
 
   if (!isAuthenticated) {
     return <Navigate to="/login" />
@@ -92,7 +101,7 @@ function App() {
           {/* Default redirect */}
           <Route path="*" element={<Navigate to="/login" />} />
         </Routes>
-        <Toaster position="top-right" />
+        <Toaster position="top-right" richColors />
       </AuthProvider>
     </ThemeProvider>
   )

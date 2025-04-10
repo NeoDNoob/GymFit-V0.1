@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useContext, useState, useEffect } from "react"
+import { createContext, useContext, useState, useEffect, useRef } from "react"
 import axios from "axios"
 import { toast } from "sonner"
 import { useAuth } from "./AuthContext"
@@ -14,34 +14,55 @@ export const InventoryProvider = ({ children }) => {
   const [equipment, setEquipment] = useState([])
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
+  const pollingInterval = useRef(null)
 
   useEffect(() => {
     if (user && (user.role === "admin" || user.role === "owner")) {
       fetchEquipment()
       fetchCategories()
+
+      // Set up polling for real-time updates
+      pollingInterval.current = setInterval(() => {
+        fetchEquipment(true)
+        fetchCategories(true)
+      }, 30000) // Poll every 30 seconds
+    }
+
+    return () => {
+      if (pollingInterval.current) {
+        clearInterval(pollingInterval.current)
+      }
     }
   }, [user])
 
-  const fetchEquipment = async () => {
+  const fetchEquipment = async (silent = false) => {
     try {
-      setLoading(true)
+      if (!silent) setLoading(true)
       const response = await axios.get("http://localhost:3001/equipment")
-      setEquipment(response.data)
+
+      // Only update if there are changes
+      if (JSON.stringify(response.data) !== JSON.stringify(equipment)) {
+        setEquipment(response.data)
+      }
     } catch (error) {
       console.error("Error fetching equipment:", error)
-      toast.error("Failed to load equipment inventory")
+      if (!silent) toast.error("Failed to load equipment inventory")
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
   }
 
-  const fetchCategories = async () => {
+  const fetchCategories = async (silent = false) => {
     try {
       const response = await axios.get("http://localhost:3001/categories")
-      setCategories(response.data)
+
+      // Only update if there are changes
+      if (JSON.stringify(response.data) !== JSON.stringify(categories)) {
+        setCategories(response.data)
+      }
     } catch (error) {
       console.error("Error fetching categories:", error)
-      toast.error("Failed to load equipment categories")
+      if (!silent) toast.error("Failed to load equipment categories")
     }
   }
 
@@ -57,6 +78,7 @@ export const InventoryProvider = ({ children }) => {
         updatedAt: new Date().toISOString(),
       })
 
+      // Update local state immediately
       setEquipment([...equipment, response.data])
       toast.success("Equipment added successfully")
       return true
@@ -78,6 +100,7 @@ export const InventoryProvider = ({ children }) => {
         updatedAt: new Date().toISOString(),
       })
 
+      // Update local state immediately
       setEquipment(equipment.map((item) => (item.id === id ? response.data : item)))
 
       toast.success("Equipment updated successfully")
@@ -97,6 +120,7 @@ export const InventoryProvider = ({ children }) => {
 
       await axios.delete(`http://localhost:3001/equipment/${id}`)
 
+      // Update local state immediately
       setEquipment(equipment.filter((item) => item.id !== id))
       toast.success("Equipment deleted successfully")
       return true
@@ -136,6 +160,7 @@ export const InventoryProvider = ({ children }) => {
         updatedAt: new Date().toISOString(),
       })
 
+      // Update local state immediately
       setEquipment(equipment.map((item) => (item.id === equipmentId ? response.data : item)))
 
       toast.success("Maintenance log added successfully")
