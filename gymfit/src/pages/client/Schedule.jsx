@@ -24,7 +24,7 @@ import axios from "axios"
 
 const ClientSchedule = () => {
   const { user } = useAuth()
-  const { appointments, fetchAppointments, bookAppointment, cancelAppointment, markAsPaid } = useSchedule()
+  const { appointments, fetchAppointments, bookAppointment, cancelAppointment } = useSchedule()
 
   const [date, setDate] = useState(new Date())
   const [trainers, setTrainers] = useState([])
@@ -105,7 +105,7 @@ const ClientSchedule = () => {
   }
 
   const handleMarkAsPaid = async (appointmentId) => {
-    await markAsPaid(appointmentId)
+    // This function should be removed
   }
 
   const getAppointmentsForDate = (date) => {
@@ -206,11 +206,6 @@ const ClientSchedule = () => {
 
                           {appointment.status !== "cancelled" && (
                             <div className="flex space-x-2 pt-2">
-                              {!appointment.isPaid && (
-                                <Button size="sm" variant="outline" onClick={() => handleMarkAsPaid(appointment.id)}>
-                                  Mark as Paid
-                                </Button>
-                              )}
                               <Button
                                 size="sm"
                                 variant="destructive"
@@ -292,11 +287,6 @@ const ClientSchedule = () => {
 
                           {!isPast && appointment.status !== "cancelled" && (
                             <div className="flex space-x-2 pt-2">
-                              {!appointment.isPaid && (
-                                <Button size="sm" variant="outline" onClick={() => handleMarkAsPaid(appointment.id)}>
-                                  Mark as Paid
-                                </Button>
-                              )}
                               <Button
                                 size="sm"
                                 variant="destructive"

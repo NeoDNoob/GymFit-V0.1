@@ -21,6 +21,13 @@ import AdminDashboard from "./pages/admin/Dashboard"
 import AdminUsers from "./pages/admin/Users"
 import AdminInventory from "./pages/admin/Inventory"
 import AdminPayments from "./pages/admin/Payments"
+import OwnerDashboard from "./pages/owner/Dashboard"
+import OwnerMembers from "./pages/owner/Members"
+import OwnerStaff from "./pages/owner/Staff"
+import OwnerInventory from "./pages/owner/Inventory"
+import OwnerPayments from "./pages/owner/Payments"
+// Add the OwnerChat component import
+import OwnerChat from "./pages/owner/Chat"
 
 // Protected Route Component
 const ProtectedRoute = ({ children, allowedRoles }) => {
@@ -87,7 +94,7 @@ function App() {
           <Route
             path="/admin"
             element={
-              <ProtectedRoute allowedRoles={["admin", "owner"]}>
+              <ProtectedRoute allowedRoles={["admin"]}>
                 <DashboardLayout />
               </ProtectedRoute>
             }
@@ -96,6 +103,23 @@ function App() {
             <Route path="users" element={<AdminUsers />} />
             <Route path="inventory" element={<AdminInventory />} />
             <Route path="payments" element={<AdminPayments />} />
+          </Route>
+
+          {/* Owner Routes */}
+          <Route
+            path="/owner"
+            element={
+              <ProtectedRoute allowedRoles={["owner"]}>
+                <DashboardLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route path="dashboard" element={<OwnerDashboard />} />
+            <Route path="members" element={<OwnerMembers />} />
+            <Route path="staff" element={<OwnerStaff />} />
+            <Route path="inventory" element={<OwnerInventory />} />
+            <Route path="payments" element={<OwnerPayments />} />
+            <Route path="chat" element={<OwnerChat />} />
           </Route>
 
           {/* Default redirect */}

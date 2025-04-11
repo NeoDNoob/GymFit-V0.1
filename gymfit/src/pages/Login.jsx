@@ -72,23 +72,21 @@ const Login = () => {
                   autoComplete="username"
                 />
               </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="password">Password</Label>
-                  <Link to="/forgot-password" className="text-sm text-primary hover:underline">
-                    Forgot password?
-                  </Link>
-                </div>
-                <Input
-                  id="password"
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  className="h-10 input-focus-effect"
-                  autoComplete="current-password"
-                />
-              </div>
+             <div className="space-y-2">
+               <Label htmlFor="password">Password</Label>
+               <Input
+                 id="password"
+                 type="password"
+                 value={password}
+                 onChange={(e) => setPassword(e.target.value)}
+                 required
+                 className="h-10 input-focus-effect"
+                 autoComplete="current-password"
+               />
+               <Link to="/forgot-password" className="text-sm text-primary hover:underline block mt-1">
+                 Forgot password?
+               </Link>
+             </div>
               <Button type="submit" className="w-full h-11 shadow-md btn-hover-effect" disabled={isLoading}>
                 {isLoading ? (
                   <span className="flex items-center gap-2">

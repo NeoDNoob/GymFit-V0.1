@@ -3,10 +3,10 @@
 import { useState, useEffect } from "react"
 import { useAuth } from "../../contexts/AuthContext"
 import { useSchedule } from "../../contexts/ScheduleContext"
-import { CalendarIcon, Clock } from 'lucide-react'
+import { CalendarIcon, Clock } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
 import {
@@ -23,7 +23,7 @@ import axios from "axios"
 
 const TrainerSchedule = () => {
   const { user } = useAuth()
-  const { appointments, fetchAppointments, cancelAppointment } = useSchedule()
+  const { appointments, fetchAppointments, cancelAppointment, markAsPaid } = useSchedule()
 
   const [date, setDate] = useState(new Date())
   const [clients, setClients] = useState([])
@@ -58,6 +58,10 @@ const TrainerSchedule = () => {
     }
 
     setLoading(false)
+  }
+
+  const handleMarkAsPaid = async (appointmentId) => {
+    await markAsPaid(appointmentId)
   }
 
   const getAppointmentsForDate = (date) => {
@@ -145,6 +149,11 @@ const TrainerSchedule = () => {
 
                           {appointment.status !== "cancelled" && (
                             <div className="flex space-x-2 pt-2">
+                              {!appointment.isPaid && (
+                                <Button size="sm" variant="outline" onClick={() => handleMarkAsPaid(appointment.id)}>
+                                  Mark as Paid
+                                </Button>
+                              )}
                               <Button
                                 size="sm"
                                 variant="destructive"
@@ -226,6 +235,11 @@ const TrainerSchedule = () => {
 
                           {!isPast && appointment.status !== "cancelled" && (
                             <div className="flex space-x-2 pt-2">
+                              {!appointment.isPaid && (
+                                <Button size="sm" variant="outline" onClick={() => handleMarkAsPaid(appointment.id)}>
+                                  Mark as Paid
+                                </Button>
+                              )}
                               <Button
                                 size="sm"
                                 variant="destructive"

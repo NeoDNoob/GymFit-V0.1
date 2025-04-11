@@ -88,19 +88,28 @@ const DashboardLayout = () => {
         {
           title: "Users",
           icon: Users,
-          path: "/admin/users",
+          path: `/${user.role === "admin" ? "admin/users" : "owner/members"}`,
         },
         {
           title: "Inventory",
           icon: Dumbbell,
-          path: "/admin/inventory",
+          path: `/${user.role}/inventory`,
         },
         {
           title: "Payments",
           icon: Wallet,
-          path: "/admin/payments",
+          path: `/${user.role}/payments`,
         },
       )
+
+      // Add chat for owner
+      if (user.role === "owner") {
+        baseItems.push({
+          title: "Chat Support",
+          icon: MessageSquare,
+          path: "/owner/chat",
+        })
+      }
     }
 
     return baseItems
