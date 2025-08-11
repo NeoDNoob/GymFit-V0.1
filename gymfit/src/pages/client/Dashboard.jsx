@@ -3,13 +3,14 @@
 import { useEffect, useState } from "react"
 import { useAuth } from "../../contexts/AuthContext"
 import { useSchedule } from "../../contexts/ScheduleContext"
-import { Calendar, Clock, Dumbbell, User } from "lucide-react"
+import { Calendar, Clock, Dumbbell, User, X } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { useNavigate } from "react-router-dom"
 import axios from "axios"
 import { format } from "date-fns"
+import { toast } from "sonner"
 
 const ClientDashboard = () => {
   const { user } = useAuth()
@@ -20,6 +21,7 @@ const ClientDashboard = () => {
     upcomingSessions: 0,
     completedSessions: 0,
     cancelledSessions: 0,
+    declinedSessions: 0,
   })
   const navigate = useNavigate()
 
@@ -36,31 +38,42 @@ const ClientDashboard = () => {
 
   const fetchTrainers = async () => {
     try {
-      const response = await axios.get("http://localhost:3001/users?role=trainer")
-      setTrainers(response.data)
+      const trainerResponse = await axios.get("http://localhost:3001/users?role=trainer")
+      const trainorResponse = await axios.get("http://localhost:3001/users?role=trainor")
+      const allTrainers = [...trainerResponse.data, ...trainorResponse.data]
+      setTrainers(allTrainers)
     } catch (error) {
       console.error("Error fetching trainers:", error)
+      toast.error("Failed to load trainers")
     }
   }
 
   const calculateStats = () => {
     const now = new Date()
 
-    const upcomingAppointments = appointments.filter(
-      (app) => new Date(`${app.date}T${app.time}`) > now && app.status !== "cancelled",
+    // Only count appointments with valid trainers and for the current user
+    const validAppointments = appointments.filter(app => {
+      const trainer = trainers.find(t => t.id === app.trainerId)
+      return trainer !== undefined && app.traineeId === user.id
+    })
+
+    const upcomingAppointments = validAppointments.filter(
+      (app) => new Date(`${app.date}T${app.time}`) > now && app.status === "scheduled",
     )
 
-    const completedAppointments = appointments.filter(
-      (app) => new Date(`${app.date}T${app.time}`) < now && app.status !== "cancelled",
+    const completedAppointments = validAppointments.filter(
+      (app) => new Date(`${app.date}T${app.time}`) < now && app.status === "scheduled",
     )
 
-    const cancelledAppointments = appointments.filter((app) => app.status === "cancelled")
+    const cancelledAppointments = validAppointments.filter((app) => app.status === "cancelled")
+    const declinedAppointments = validAppointments.filter((app) => app.status === "declined")
 
     setStats({
-      totalSessions: appointments.length,
+      totalSessions: validAppointments.length,
       upcomingSessions: upcomingAppointments.length,
       completedSessions: completedAppointments.length,
       cancelledSessions: cancelledAppointments.length,
+      declinedSessions: declinedAppointments.length,
     })
   }
 
@@ -71,7 +84,7 @@ const ClientDashboard = () => {
         <p className="text-muted-foreground">Here's an overview of your fitness journey and upcoming sessions.</p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Sessions</CardTitle>
@@ -115,6 +128,17 @@ const ClientDashboard = () => {
             <p className="text-xs text-muted-foreground">Sessions cancelled</p>
           </CardContent>
         </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Declined</CardTitle>
+            <X className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.declinedSessions}</div>
+            <p className="text-xs text-muted-foreground">Sessions declined</p>
+          </CardContent>
+        </Card>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -126,7 +150,13 @@ const ClientDashboard = () => {
           <CardContent>
             <div className="space-y-4">
               {appointments
-                .filter((app) => new Date(`${app.date}T${app.time}`) > new Date() && app.status !== "cancelled")
+                .filter((app) => {
+                  const trainer = trainers.find(t => t.id === app.trainerId)
+                  return trainer && 
+                         app.traineeId === user.id && 
+                         new Date(`${app.date}T${app.time}`) > new Date() && 
+                         app.status === "scheduled"
+                })
                 .sort((a, b) => new Date(`${a.date}T${a.time}`) - new Date(`${b.date}T${b.time}`))
                 .slice(0, 3)
                 .map((appointment) => {
@@ -135,22 +165,32 @@ const ClientDashboard = () => {
                     <div key={appointment.id} className="flex items-center space-x-4 rounded-md border p-4">
                       <div className="flex-1 space-y-1">
                         <p className="text-sm font-medium leading-none">
-                          Session with {trainer?.name || "Unknown Trainer"}
+                          Session with {trainer.name}
                         </p>
                         <p className="text-sm text-muted-foreground">
                           {format(new Date(`${appointment.date}T${appointment.time}`), "PPP")} at{" "}
                           {format(new Date(`2000-01-01T${appointment.time}`), "h:mm a")}
                         </p>
                       </div>
-                      <Badge variant={appointment.isPaid ? "outline" : "secondary"}>
-                        {appointment.isPaid ? "Paid" : "Unpaid"}
-                      </Badge>
+                      <div className="flex items-center space-x-2">
+                        <Badge variant={appointment.isPaid ? "outline" : "secondary"}>
+                          {appointment.isPaid ? "Paid" : "Unpaid"}
+                        </Badge>
+                        <Badge 
+                          variant={appointment.status === "scheduled" ? "outline" : "secondary"}
+                          className={appointment.status === "scheduled" ? "bg-black text-white" : ""}
+                        >
+                          {appointment.status.charAt(0).toUpperCase() + appointment.status.slice(1)}
+                        </Badge>
+                      </div>
                     </div>
                   )
                 })}
 
               {appointments.filter(
-                (app) => new Date(`${app.date}T${app.time}`) > new Date() && app.status !== "cancelled",
+                (app) => app.traineeId === user.id && 
+                         new Date(`${app.date}T${app.time}`) > new Date() && 
+                         app.status === "scheduled"
               ).length === 0 && (
                 <div className="flex flex-col items-center justify-center h-24 space-y-2">
                   <p className="text-sm text-muted-foreground">No upcoming sessions</p>
@@ -161,7 +201,9 @@ const ClientDashboard = () => {
               )}
 
               {appointments.filter(
-                (app) => new Date(`${app.date}T${app.time}`) > new Date() && app.status !== "cancelled",
+                (app) => app.traineeId === user.id && 
+                         new Date(`${app.date}T${app.time}`) > new Date() && 
+                         app.status === "scheduled"
               ).length > 0 && (
                 <Button variant="outline" className="w-full" onClick={() => navigate("/client/schedule")}>
                   View All Sessions

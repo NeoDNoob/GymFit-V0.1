@@ -28,31 +28,27 @@ function SheetPortal({
   return <SheetPrimitive.Portal data-slot="sheet-portal" {...props} />;
 }
 
-function SheetOverlay({
-  className,
-  ...props
-}) {
+const SheetOverlay = React.forwardRef(function SheetOverlay({ className, ...props }, ref) {
   return (
-    (<SheetPrimitive.Overlay
+    <SheetPrimitive.Overlay
+      ref={ref}
       data-slot="sheet-overlay"
       className={cn(
         "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/50",
         className
       )}
-      {...props} />)
+      {...props}
+    />
   );
-}
+});
+SheetOverlay.displayName = "SheetOverlay";
 
-function SheetContent({
-  className,
-  children,
-  side = "right",
-  ...props
-}) {
+const SheetContent = React.forwardRef(function SheetContent({ className, children, side = "right", ...props }, ref) {
   return (
-    (<SheetPortal>
+    <SheetPortal>
       <SheetOverlay />
       <SheetPrimitive.Content
+        ref={ref}
         data-slot="sheet-content"
         className={cn(
           "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 flex flex-col gap-4 shadow-lg transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500",
@@ -66,7 +62,8 @@ function SheetContent({
             "data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom inset-x-0 bottom-0 h-auto border-t",
           className
         )}
-        {...props}>
+        {...props}
+      >
         {children}
         <SheetPrimitive.Close
           className="ring-offset-background focus:ring-ring data-[state=open]:bg-secondary absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none">
@@ -74,57 +71,58 @@ function SheetContent({
           <span className="sr-only">Close</span>
         </SheetPrimitive.Close>
       </SheetPrimitive.Content>
-    </SheetPortal>)
+    </SheetPortal>
   );
-}
+});
+SheetContent.displayName = "SheetContent";
 
-function SheetHeader({
-  className,
-  ...props
-}) {
+const SheetHeader = React.forwardRef(function SheetHeader({ className, ...props }, ref) {
   return (
-    (<div
+    <div
+      ref={ref}
       data-slot="sheet-header"
       className={cn("flex flex-col gap-1.5 p-4", className)}
-      {...props} />)
+      {...props}
+    />
   );
-}
+});
+SheetHeader.displayName = "SheetHeader";
 
-function SheetFooter({
-  className,
-  ...props
-}) {
+const SheetFooter = React.forwardRef(function SheetFooter({ className, ...props }, ref) {
   return (
-    (<div
+    <div
+      ref={ref}
       data-slot="sheet-footer"
       className={cn("mt-auto flex flex-col gap-2 p-4", className)}
-      {...props} />)
+      {...props}
+    />
   );
-}
+});
+SheetFooter.displayName = "SheetFooter";
 
-function SheetTitle({
-  className,
-  ...props
-}) {
+const SheetTitle = React.forwardRef(function SheetTitle({ className, ...props }, ref) {
   return (
-    (<SheetPrimitive.Title
+    <SheetPrimitive.Title
+      ref={ref}
       data-slot="sheet-title"
       className={cn("text-foreground font-semibold", className)}
-      {...props} />)
+      {...props}
+    />
   );
-}
+});
+SheetTitle.displayName = "SheetTitle";
 
-function SheetDescription({
-  className,
-  ...props
-}) {
+const SheetDescription = React.forwardRef(function SheetDescription({ className, ...props }, ref) {
   return (
-    (<SheetPrimitive.Description
+    <SheetPrimitive.Description
+      ref={ref}
       data-slot="sheet-description"
       className={cn("text-muted-foreground text-sm", className)}
-      {...props} />)
+      {...props}
+    />
   );
-}
+});
+SheetDescription.displayName = "SheetDescription";
 
 export {
   Sheet,
@@ -135,4 +133,5 @@ export {
   SheetFooter,
   SheetTitle,
   SheetDescription,
+  SheetOverlay,
 }

@@ -6,7 +6,7 @@ import { useState, useEffect } from "react"
 import { useAuth } from "../../contexts/AuthContext"
 import axios from "axios"
 import { format, startOfMonth, endOfMonth } from "date-fns"
-import { Check, CreditCard, DollarSign, Download, MoreHorizontal, Search, X, BarChart } from "lucide-react"
+import { Check, CreditCard, DollarSign, Download, MoreHorizontal, Search, X, BarChart, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -30,20 +30,29 @@ import {
 } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { toast } from "sonner"
+import { Separator } from "@/components/ui/separator"
+import { useIsMobile } from "../../hooks/use-mobile"
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/table"
 
 const OwnerPayments = () => {
   const { user } = useAuth()
   const [appointments, setAppointments] = useState([])
   const [filteredAppointments, setFilteredAppointments] = useState([])
   const [searchQuery, setSearchQuery] = useState("")
-  const [paymentStatus, setPaymentStatus] = useState("all")
   const [dateRange, setDateRange] = useState("all")
   const [loading, setLoading] = useState(true)
   const [markAsPaidDialog, setMarkAsPaidDialog] = useState(false)
   const [addPaymentDialog, setAddPaymentDialog] = useState(false)
   const [selectedAppointment, setSelectedAppointment] = useState(null)
-  const [clients, setClients] = useState([])
-  const [trainers, setTrainers] = useState([])
+  const [trainees, setTrainees] = useState([])
+  const [trainors, setTrainors] = useState([])
   const [stats, setStats] = useState({
     totalRevenue: 0,
     monthlyRevenue: 0,
@@ -52,13 +61,16 @@ const OwnerPayments = () => {
     totalSessions: 0,
   })
   const [paymentData, setPaymentData] = useState({
-    clientId: "",
-    trainerId: "",
+    traineeId: "",
+    trainorId: "",
     date: format(new Date(), "yyyy-MM-dd"),
     amount: "50",
     paymentMethod: "cash",
     notes: "",
   })
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState("cash")
+  const [amount, setAmount] = useState("")
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     fetchAppointments()
@@ -67,13 +79,38 @@ const OwnerPayments = () => {
 
   useEffect(() => {
     filterAppointments()
-  }, [appointments, searchQuery, paymentStatus, dateRange])
+  }, [appointments, searchQuery, dateRange])
 
   const fetchAppointments = async () => {
     try {
       setLoading(true)
       const response = await axios.get("http://localhost:3001/appointments")
-      setAppointments(response.data)
+      console.log('Fetched appointments:', response.data)
+      
+      // Map and validate appointments
+      const validatedAppointments = response.data.map(appointment => {
+        // Handle both old and new property names
+        const traineeId = appointment.traineeId || appointment.clientId
+        const trainorId = appointment.trainorId || appointment.trainerId
+        
+        return {
+          ...appointment,
+          traineeId,
+          trainorId,
+          // Ensure we're using the new property names consistently
+          clientId: undefined,
+          trainerId: undefined
+        }
+      }).filter(appointment => {
+        const isValid = appointment && appointment.traineeId && appointment.trainorId
+        if (!isValid) {
+          console.warn('Invalid appointment data:', appointment)
+        }
+        return isValid
+      })
+
+      console.log('Validated appointments:', validatedAppointments)
+      setAppointments(validatedAppointments)
     } catch (error) {
       console.error("Error fetching appointments:", error)
       toast.error("Failed to load appointments")
@@ -84,24 +121,24 @@ const OwnerPayments = () => {
 
   const fetchUsers = async () => {
     try {
-      const clientsResponse = await axios.get("http://localhost:3001/users?role=client")
-      const trainersResponse = await axios.get("http://localhost:3001/users?role=trainer")
-      setClients(clientsResponse.data)
-      setTrainers(trainersResponse.data)
+      const [traineesResponse, trainorsResponse] = await Promise.all([
+        axios.get("http://localhost:3001/users?role=trainee"),
+        axios.get("http://localhost:3001/users?role=trainor")
+      ])
+      setTrainees(traineesResponse.data || [])
+      setTrainors(trainorsResponse.data || [])
     } catch (error) {
       console.error("Error fetching users:", error)
+      setTrainees([])
+      setTrainors([])
     }
   }
 
   const filterAppointments = () => {
     let filtered = [...appointments]
 
-    // Filter by payment status
-    if (paymentStatus === "paid") {
-      filtered = filtered.filter((app) => app.isPaid)
-    } else if (paymentStatus === "unpaid") {
-      filtered = filtered.filter((app) => !app.isPaid)
-    }
+    // Filter out cancelled and declined sessions
+    filtered = filtered.filter((app) => app.status !== "cancelled" && app.status !== "declined")
 
     // Filter by date range
     const today = new Date()
@@ -123,16 +160,17 @@ const OwnerPayments = () => {
       monthAgo.setMonth(monthAgo.getMonth() - 1)
       filtered = filtered.filter((app) => new Date(app.date) >= monthAgo)
     }
+    // For "all" dateRange, we don't need to filter by date
 
     // Filter by search query
     if (searchQuery) {
       const query = searchQuery.toLowerCase()
       filtered = filtered.filter((app) => {
-        const client = clients.find((c) => c.id === app.clientId)
-        const trainer = trainers.find((t) => t.id === app.trainerId)
+        const trainee = trainees.find((c) => c.id === app.traineeId)
+        const trainor = trainors.find((t) => t.id === app.trainorId)
         return (
-          (client && client.name.toLowerCase().includes(query)) ||
-          (trainer && trainer.name.toLowerCase().includes(query)) ||
+          (trainee && trainee.name.toLowerCase().includes(query)) ||
+          (trainor && trainor.name.toLowerCase().includes(query)) ||
           app.date.includes(query)
         )
       })
@@ -140,12 +178,12 @@ const OwnerPayments = () => {
 
     setFilteredAppointments(filtered)
 
-    // Calculate stats
+    // Calculate stats based on the filtered appointments
     const paidSessions = filtered.filter((app) => app.isPaid).length
     const unpaidSessions = filtered.filter((app) => !app.isPaid).length
     const totalRevenue = paidSessions * 50 // Assuming ₱50 per session
 
-    // Calculate monthly revenue
+    // Calculate monthly revenue (always based on current month)
     const firstDayOfMonth = startOfMonth(today)
     const lastDayOfMonth = endOfMonth(today)
     const sessionsThisMonth = appointments.filter(
@@ -180,6 +218,8 @@ const OwnerPayments = () => {
       const response = await axios.patch(`http://localhost:3001/appointments/${selectedAppointment.id}`, {
         isPaid: true,
         paidAt: new Date().toISOString(),
+        paymentMethod: selectedPaymentMethod,
+        amount: amount,
       })
 
       setAppointments(appointments.map((app) => (app.id === selectedAppointment.id ? response.data : app)))
@@ -201,8 +241,8 @@ const OwnerPayments = () => {
 
       // Create a new appointment with payment
       const newAppointment = {
-        clientId: paymentData.clientId,
-        trainerId: paymentData.trainerId,
+        traineeId: paymentData.traineeId,
+        trainorId: paymentData.trainorId,
         date: paymentData.date,
         time: "12:00:00", // Default time
         type: "Personal Training",
@@ -230,13 +270,15 @@ const OwnerPayments = () => {
 
   const openMarkAsPaidDialog = (appointment) => {
     setSelectedAppointment(appointment)
+    setSelectedPaymentMethod("cash")
+    setAmount(appointment.amount || "50")
     setMarkAsPaidDialog(true)
   }
 
   const resetPaymentForm = () => {
     setPaymentData({
-      clientId: "",
-      trainerId: "",
+      traineeId: "",
+      trainorId: "",
       date: format(new Date(), "yyyy-MM-dd"),
       amount: "50",
       paymentMethod: "cash",
@@ -244,14 +286,28 @@ const OwnerPayments = () => {
     })
   }
 
-  const getClientName = (clientId) => {
-    const client = clients.find((c) => c.id === clientId)
-    return client ? client.name : "Unknown Client"
+  const getTraineeName = (traineeId) => {
+    console.log('Getting trainee name for ID:', traineeId)
+    console.log('Available trainees:', trainees)
+    if (!traineeId) return "Unknown Trainee"
+    const trainee = trainees.find((c) => c.id === traineeId)
+    console.log('Found trainee:', trainee)
+    return trainee?.name || "Unknown Trainee"
   }
 
-  const getTrainerName = (trainerId) => {
-    const trainer = trainers.find((t) => t.id === trainerId)
-    return trainer ? trainer.name : "Unknown Trainer"
+  const getTrainorName = (trainorId) => {
+    console.log('Getting trainor name for ID:', trainorId)
+    console.log('Available trainors:', trainors)
+    if (!trainorId) return "Unknown Trainor"
+    const trainor = trainors.find((t) => t.id === trainorId)
+    console.log('Found trainor:', trainor)
+    return trainor?.name || "Unknown Trainor"
+  }
+
+  const handlePaymentMethodChange = (appointmentId, value) => {
+    setAppointments(appointments.map((app) =>
+      app.id === appointmentId ? { ...app, paymentMethod: value } : app
+    ))
   }
 
   return (
@@ -317,22 +373,12 @@ const OwnerPayments = () => {
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               type="search"
-              placeholder="Search by client or trainer..."
+              placeholder="Search by trainee or trainor..."
               className="pl-8"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
           </div>
-          <Select value={paymentStatus} onValueChange={setPaymentStatus}>
-            <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="Payment status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Payments</SelectItem>
-              <SelectItem value="paid">Paid</SelectItem>
-              <SelectItem value="unpaid">Unpaid</SelectItem>
-            </SelectContent>
-          </Select>
           <Select value={dateRange} onValueChange={setDateRange}>
             <SelectTrigger className="w-[180px]">
               <SelectValue placeholder="Date range" />
@@ -357,88 +403,76 @@ const OwnerPayments = () => {
         </div>
       </div>
 
-      <Tabs defaultValue="all" className="space-y-4">
+      <Tabs defaultValue="unpaid" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="all">All Payments</TabsTrigger>
-          <TabsTrigger value="paid">Paid</TabsTrigger>
-          <TabsTrigger value="unpaid">Unpaid</TabsTrigger>
-          <TabsTrigger value="reports">Reports</TabsTrigger>
+          <TabsTrigger value="unpaid">Unpaid Sessions</TabsTrigger>
+          <TabsTrigger value="paid">Paid Sessions</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="all">
+        <TabsContent value="unpaid">
           <Card>
             <CardHeader>
-              <CardTitle>All Sessions</CardTitle>
-              <CardDescription>View all sessions and their payment status</CardDescription>
+              <CardTitle>Unpaid Sessions</CardTitle>
+              <CardDescription>View all unpaid sessions</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="rounded-md border">
-                <div className="grid grid-cols-12 p-4 font-medium border-b">
-                  <div className="col-span-3">Client</div>
-                  <div className="col-span-3">Trainer</div>
-                  <div className="col-span-2">Date & Time</div>
-                  <div className="col-span-2">Amount</div>
-                  <div className="col-span-1">Status</div>
-                  <div className="col-span-1 text-right">Actions</div>
-                </div>
-                <div className="divide-y">
-                  {filteredAppointments.length > 0 ? (
-                    filteredAppointments.map((appointment) => (
-                      <div key={appointment.id} className="grid grid-cols-12 p-4 items-center">
-                        <div className="col-span-3 text-sm font-medium">{getClientName(appointment.clientId)}</div>
-                        <div className="col-span-3 text-sm">{getTrainerName(appointment.trainerId)}</div>
-                        <div className="col-span-2 text-sm">
-                          {format(new Date(appointment.date), "MMM d, yyyy")}
-                          <br />
-                          {format(new Date(`2000-01-01T${appointment.time}`), "h:mm a")}
-                        </div>
-                        <div className="col-span-2 text-sm font-medium">₱50.00</div>
-                        <div className="col-span-1">
-                          {appointment.isPaid ? (
-                            <Badge variant="outline" className="bg-green-500/10 text-green-500">
-                              Paid
-                            </Badge>
-                          ) : (
-                            <Badge variant="outline" className="bg-yellow-500/10 text-yellow-500">
-                              Unpaid
-                            </Badge>
-                          )}
-                        </div>
-                        <div className="col-span-1 text-right">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon">
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                              <DropdownMenuSeparator />
-                              {!appointment.isPaid && (
-                                <DropdownMenuItem onClick={() => openMarkAsPaidDialog(appointment)}>
-                                  <Check className="mr-2 h-4 w-4" />
-                                  Mark as Paid
-                                </DropdownMenuItem>
-                              )}
-                              <DropdownMenuItem>
-                                <CreditCard className="mr-2 h-4 w-4" />
-                                View Details
-                              </DropdownMenuItem>
-                              <DropdownMenuItem>
-                                <Download className="mr-2 h-4 w-4" />
-                                Download Receipt
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="flex items-center justify-center h-24">
-                      <p className="text-sm text-muted-foreground">No sessions found</p>
-                    </div>
-                  )}
-                </div>
+              <div className="table-container">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Trainee</TableHead>
+                      <TableHead>Trainer</TableHead>
+                      <TableHead>Date & Time</TableHead>
+                      <TableHead>Amount</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredAppointments.filter((app) => !app.isPaid).length > 0 ? (
+                      filteredAppointments
+                        .filter((app) => !app.isPaid)
+                        .map((appointment) => (
+                          <TableRow key={appointment.id}>
+                            <TableCell>{getTraineeName(appointment.traineeId)}</TableCell>
+                            <TableCell>{getTrainorName(appointment.trainorId)}</TableCell>
+                            <TableCell>
+                              {format(new Date(appointment.date), "MMM d, yyyy")}<br />
+                              {format(new Date(`2000-01-01T${appointment.time}`), "h:mm a")}
+                            </TableCell>
+                            <TableCell>₱{Number(appointment.amount || 50).toFixed(2)}</TableCell>
+                            <TableCell>
+                              <Badge variant="outline" className="bg-yellow-500/10 text-yellow-500">
+                                Unpaid
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <button type="button" className="h-8 w-8 p-0 flex items-center justify-center rounded-md hover:bg-accent transition-colors">
+                                    <MoreHorizontal className="h-4 w-4" />
+                                  </button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                  <DropdownMenuItem onClick={() => openMarkAsPaidDialog(appointment)}>
+                                    <Check className="mr-2 h-4 w-4" />
+                                    Mark as Paid
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                    ) : (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center text-sm text-muted-foreground py-8">
+                          No unpaid sessions found
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
               </div>
             </CardContent>
           </Card>
@@ -451,235 +485,63 @@ const OwnerPayments = () => {
               <CardDescription>View all paid sessions</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="rounded-md border">
-                <div className="grid grid-cols-12 p-4 font-medium border-b">
-                  <div className="col-span-3">Client</div>
-                  <div className="col-span-3">Trainer</div>
-                  <div className="col-span-2">Date & Time</div>
-                  <div className="col-span-2">Amount</div>
-                  <div className="col-span-2">Payment Date</div>
-                </div>
-                <div className="divide-y">
-                  {filteredAppointments.filter((app) => app.isPaid).length > 0 ? (
-                    filteredAppointments
-                      .filter((app) => app.isPaid)
-                      .map((appointment) => (
-                        <div key={appointment.id} className="grid grid-cols-12 p-4 items-center">
-                          <div className="col-span-3 text-sm font-medium">{getClientName(appointment.clientId)}</div>
-                          <div className="col-span-3 text-sm">{getTrainerName(appointment.trainerId)}</div>
-                          <div className="col-span-2 text-sm">
-                            {format(new Date(appointment.date), "MMM d, yyyy")}
-                            <br />
-                            {format(new Date(`2000-01-01T${appointment.time}`), "h:mm a")}
-                          </div>
-                          <div className="col-span-2 text-sm font-medium">₱50.00</div>
-                          <div className="col-span-2 text-sm">
-                            {appointment.paidAt ? format(new Date(appointment.paidAt), "MMM d, yyyy") : "N/A"}
-                          </div>
-                        </div>
-                      ))
-                  ) : (
-                    <div className="flex items-center justify-center h-24">
-                      <p className="text-sm text-muted-foreground">No paid sessions found</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="unpaid">
-          <Card>
-            <CardHeader>
-              <CardTitle>Unpaid Sessions</CardTitle>
-              <CardDescription>View all unpaid sessions</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="rounded-md border">
-                <div className="grid grid-cols-12 p-4 font-medium border-b">
-                  <div className="col-span-3">Client</div>
-                  <div className="col-span-3">Trainer</div>
-                  <div className="col-span-2">Date & Time</div>
-                  <div className="col-span-2">Amount</div>
-                  <div className="col-span-1">Status</div>
-                  <div className="col-span-1 text-right">Actions</div>
-                </div>
-                <div className="divide-y">
-                  {filteredAppointments.filter((app) => !app.isPaid).length > 0 ? (
-                    filteredAppointments
-                      .filter((app) => !app.isPaid)
-                      .map((appointment) => (
-                        <div key={appointment.id} className="grid grid-cols-12 p-4 items-center">
-                          <div className="col-span-3 text-sm font-medium">{getClientName(appointment.clientId)}</div>
-                          <div className="col-span-3 text-sm">{getTrainerName(appointment.trainerId)}</div>
-                          <div className="col-span-2 text-sm">
-                            {format(new Date(appointment.date), "MMM d, yyyy")}
-                            <br />
-                            {format(new Date(`2000-01-01T${appointment.time}`), "h:mm a")}
-                          </div>
-                          <div className="col-span-2 text-sm font-medium">₱50.00</div>
-                          <div className="col-span-1">
-                            <Badge variant="outline" className="bg-yellow-500/10 text-yellow-500">
-                              Unpaid
-                            </Badge>
-                          </div>
-                          <div className="col-span-1 text-right">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-8 w-8 p-0"
-                              onClick={() => openMarkAsPaidDialog(appointment)}
-                            >
-                              <Check className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </div>
-                      ))
-                  ) : (
-                    <div className="flex items-center justify-center h-24">
-                      <p className="text-sm text-muted-foreground">No unpaid sessions found</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="reports">
-          <Card>
-            <CardHeader>
-              <CardTitle>Payment Reports</CardTitle>
-              <CardDescription>Financial reports and analytics</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid gap-6 md:grid-cols-2">
-                <div>
-                  <h3 className="text-lg font-medium mb-4">Monthly Revenue</h3>
-                  <div className="h-[300px] w-full">
-                    <div className="flex h-full items-end gap-2">
-                      {Array.from({ length: 12 }).map((_, i) => {
-                        const height = 30 + Math.random() * 70
-                        return (
-                          <div
-                            key={i}
-                            className="bg-primary/80 rounded-md w-full"
-                            style={{ height: `${height}%` }}
-                          ></div>
-                        )
-                      })}
-                    </div>
-                    <div className="flex justify-between mt-2 text-xs text-muted-foreground">
-                      <span>Jan</span>
-                      <span>Feb</span>
-                      <span>Mar</span>
-                      <span>Apr</span>
-                      <span>May</span>
-                      <span>Jun</span>
-                      <span>Jul</span>
-                      <span>Aug</span>
-                      <span>Sep</span>
-                      <span>Oct</span>
-                      <span>Nov</span>
-                      <span>Dec</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <h3 className="text-lg font-medium mb-4">Payment Methods</h3>
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div className="space-y-1">
-                        <p className="text-sm font-medium leading-none">Cash</p>
-                        <p className="text-sm text-muted-foreground">In-person payments</p>
-                      </div>
-                      <div className="flex items-center">
-                        <div className="h-4 w-4 rounded-full bg-green-500 mr-2"></div>
-                        <span className="font-medium">65%</span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                      <div className="space-y-1">
-                        <p className="text-sm font-medium leading-none">Credit Card</p>
-                        <p className="text-sm text-muted-foreground">Online payments</p>
-                      </div>
-                      <div className="flex items-center">
-                        <div className="h-4 w-4 rounded-full bg-blue-500 mr-2"></div>
-                        <span className="font-medium">25%</span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                      <div className="space-y-1">
-                        <p className="text-sm font-medium leading-none">Bank Transfer</p>
-                        <p className="text-sm text-muted-foreground">Direct deposits</p>
-                      </div>
-                      <div className="flex items-center">
-                        <div className="h-4 w-4 rounded-full bg-yellow-500 mr-2"></div>
-                        <span className="font-medium">10%</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-8">
-                <h3 className="text-lg font-medium mb-4">Revenue by Trainer</h3>
-                <div className="rounded-md border">
-                  <div className="grid grid-cols-12 p-4 font-medium border-b">
-                    <div className="col-span-4">Trainer</div>
-                    <div className="col-span-2">Sessions</div>
-                    <div className="col-span-3">Revenue</div>
-                    <div className="col-span-3">% of Total</div>
-                  </div>
-                  <div className="divide-y">
-                    {trainers.length > 0 ? (
-                      trainers.map((trainer) => {
-                        const trainerSessions = appointments.filter(
-                          (app) => app.trainerId === trainer.id && app.isPaid,
-                        ).length
-                        const trainerRevenue = trainerSessions * 50 // Assuming ₱50 per session
-                        const percentage =
-                          stats.totalRevenue > 0 ? Math.round((trainerRevenue / stats.totalRevenue) * 100) : 0
-
-                        return (
-                          <div key={trainer.id} className="grid grid-cols-12 p-4 items-center">
-                            <div className="col-span-4 text-sm font-medium">{trainer.name}</div>
-                            <div className="col-span-2 text-sm">{trainerSessions}</div>
-                            <div className="col-span-3 text-sm">₱{trainerRevenue.toLocaleString()}</div>
-                            <div className="col-span-3">
-                              <div className="w-full bg-gray-200 rounded-full h-2.5">
-                                <div
-                                  className="bg-primary h-2.5 rounded-full"
-                                  style={{ width: `${percentage}%` }}
-                                ></div>
-                              </div>
-                              <span className="text-xs text-muted-foreground">{percentage}%</span>
-                            </div>
-                          </div>
-                        )
-                      })
+              <div className="table-container">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Trainee</TableHead>
+                      <TableHead>Trainer</TableHead>
+                      <TableHead>Date & Time</TableHead>
+                      <TableHead>Amount</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredAppointments.filter((app) => app.isPaid).length > 0 ? (
+                      filteredAppointments
+                        .filter((app) => app.isPaid)
+                        .map((appointment) => (
+                          <TableRow key={appointment.id}>
+                            <TableCell>{getTraineeName(appointment.traineeId)}</TableCell>
+                            <TableCell>{getTrainorName(appointment.trainorId)}</TableCell>
+                            <TableCell>
+                              {format(new Date(appointment.date), "MMM d, yyyy")}<br />
+                              {format(new Date(`2000-01-01T${appointment.time}`), "h:mm a")}
+                            </TableCell>
+                            <TableCell>₱{Number(appointment.amount || 50).toFixed(2)}</TableCell>
+                            <TableCell>
+                              <Badge variant="outline" className="bg-green-500/10 text-green-500">
+                                Paid
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <button type="button" className="h-8 w-8 p-0 flex items-center justify-center rounded-md hover:bg-accent transition-colors">
+                                    <MoreHorizontal className="h-4 w-4" />
+                                  </button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                  <DropdownMenuItem onClick={() => openMarkAsPaidDialog(appointment)}>
+                                    <Check className="mr-2 h-4 w-4" />
+                                    Mark as Paid
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </TableCell>
+                          </TableRow>
+                        ))
                     ) : (
-                      <div className="flex items-center justify-center h-24">
-                        <p className="text-sm text-muted-foreground">No trainers found</p>
-                      </div>
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center text-sm text-muted-foreground py-8">
+                          No paid sessions found
+                        </TableCell>
+                      </TableRow>
                     )}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex justify-end mt-6">
-                <Button className="mr-2">
-                  <BarChart className="mr-2 h-4 w-4" />
-                  Generate Detailed Report
-                </Button>
-                <Button variant="outline">
-                  <Download className="mr-2 h-4 w-4" />
-                  Export as PDF
-                </Button>
+                  </TableBody>
+                </Table>
               </div>
             </CardContent>
           </Card>
@@ -688,7 +550,7 @@ const OwnerPayments = () => {
 
       {/* Mark as Paid Dialog */}
       <Dialog open={markAsPaidDialog} onOpenChange={setMarkAsPaidDialog}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className={isMobile ? "w-[95vw] max-w-[95vw] p-4" : "sm:max-w-[425px]"}>
           <DialogHeader>
             <DialogTitle>Mark Session as Paid</DialogTitle>
             <DialogDescription>Confirm payment for this training session.</DialogDescription>
@@ -698,12 +560,12 @@ const OwnerPayments = () => {
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <p className="text-sm font-medium">Client</p>
-                    <p className="text-sm">{getClientName(selectedAppointment.clientId)}</p>
+                    <p className="text-sm font-medium">Trainee</p>
+                    <p className="text-sm">{getTraineeName(selectedAppointment.traineeId)}</p>
                   </div>
                   <div>
-                    <p className="text-sm font-medium">Trainer</p>
-                    <p className="text-sm">{getTrainerName(selectedAppointment.trainerId)}</p>
+                    <p className="text-sm font-medium">Trainor</p>
+                    <p className="text-sm">{getTrainorName(selectedAppointment.trainorId)}</p>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
@@ -717,8 +579,30 @@ const OwnerPayments = () => {
                   </div>
                 </div>
                 <div>
-                  <p className="text-sm font-medium">Amount</p>
-                  <p className="text-lg font-bold">₱50.00</p>
+                  <Label htmlFor="paymentMethod">Payment Method</Label>
+                  <Select
+                    value={selectedPaymentMethod}
+                    onValueChange={setSelectedPaymentMethod}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select payment method" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="cash">Cash</SelectItem>
+                      <SelectItem value="gcash">GCash</SelectItem>
+                      <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="amount">Amount</Label>
+                  <Input
+                    id="amount"
+                    type="number"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    placeholder="Enter amount"
+                  />
                 </div>
               </div>
             )}
@@ -736,7 +620,7 @@ const OwnerPayments = () => {
 
       {/* Add Payment Dialog */}
       <Dialog open={addPaymentDialog} onOpenChange={setAddPaymentDialog}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className={isMobile ? "w-[95vw] max-w-[95vw] p-4" : "sm:max-w-[500px]"}>
           <DialogHeader>
             <DialogTitle>Add New Payment</DialogTitle>
             <DialogDescription>Record a new payment in the system.</DialogDescription>
@@ -744,30 +628,30 @@ const OwnerPayments = () => {
           <div className="grid gap-4 py-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="grid gap-2">
-                <Label htmlFor="clientId">Client</Label>
-                <Select value={paymentData.clientId} onValueChange={(value) => handleSelectChange("clientId", value)}>
+                <Label htmlFor="traineeId">Trainee</Label>
+                <Select value={paymentData.traineeId} onValueChange={(value) => handleSelectChange("traineeId", value)}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select client" />
+                    <SelectValue placeholder="Select trainee" />
                   </SelectTrigger>
                   <SelectContent>
-                    {clients.map((client) => (
-                      <SelectItem key={client.id} value={client.id}>
-                        {client.name}
+                    {trainees.map((trainee) => (
+                      <SelectItem key={trainee.id} value={trainee.id}>
+                        {trainee.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="trainerId">Trainer</Label>
-                <Select value={paymentData.trainerId} onValueChange={(value) => handleSelectChange("trainerId", value)}>
+                <Label htmlFor="trainorId">Trainor</Label>
+                <Select value={paymentData.trainorId} onValueChange={(value) => handleSelectChange("trainorId", value)}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select trainer" />
+                    <SelectValue placeholder="Select trainor" />
                   </SelectTrigger>
                   <SelectContent>
-                    {trainers.map((trainer) => (
-                      <SelectItem key={trainer.id} value={trainer.id}>
-                        {trainer.name}
+                    {trainors.map((trainor) => (
+                      <SelectItem key={trainor.id} value={trainor.id}>
+                        {trainor.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -801,9 +685,8 @@ const OwnerPayments = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="cash">Cash</SelectItem>
-                  <SelectItem value="credit_card">Credit Card</SelectItem>
+                  <SelectItem value="gcash">GCash</SelectItem>
                   <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
-                  <SelectItem value="bank_transfer">GCash</SelectItem>
                 </SelectContent>
               </Select>
             </div>

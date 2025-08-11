@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import { useAuth } from "../../contexts/AuthContext"
 import axios from "axios"
 import { format } from "date-fns"
-import { Edit, MoreHorizontal, Search, Trash, User, UserPlus } from "lucide-react"
+import { Edit, MoreHorizontal, Search, Trash, User, Clock } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -29,6 +29,8 @@ import {
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { toast } from "sonner"
+import { useIsMobile } from "../../hooks/use-mobile"
+import { Table, TableHeader, TableRow, TableHead, TableCell } from "@/components/ui/table"
 
 const OwnerStaff = () => {
   const { user } = useAuth()
@@ -37,22 +39,31 @@ const OwnerStaff = () => {
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedRole, setSelectedRole] = useState("all")
   const [loading, setLoading] = useState(true)
-  const [addStaffDialog, setAddStaffDialog] = useState(false)
-  const [editStaffDialog, setEditStaffDialog] = useState(false)
+  const [viewStaffDialog, setViewStaffDialog] = useState(false)
   const [deleteStaffDialog, setDeleteStaffDialog] = useState(false)
   const [selectedStaff, setSelectedStaff] = useState(null)
+  const [appointments, setAppointments] = useState([])
   const [formData, setFormData] = useState({
     name: "",
     username: "",
     email: "",
-    password: "",
-    role: "trainer",
-    specialization: "",
-    salary: "",
+    role: "trainor",
+    status: "active",
+    schedule: {
+      monday: { start: "09:00", end: "17:00" },
+      tuesday: { start: "09:00", end: "17:00" },
+      wednesday: { start: "09:00", end: "17:00" },
+      thursday: { start: "09:00", end: "17:00" },
+      friday: { start: "09:00", end: "17:00" },
+      saturday: { start: "09:00", end: "13:00" },
+      sunday: { start: "", end: "" }
+    }
   })
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     fetchStaff()
+    fetchAppointments()
   }, [])
 
   useEffect(() => {
@@ -62,8 +73,12 @@ const OwnerStaff = () => {
   const fetchStaff = async () => {
     try {
       setLoading(true)
-      const response = await axios.get("http://localhost:3001/users?role=trainer&role=admin")
-      setStaff(response.data)
+      const response = await axios.get("http://localhost:3001/users")
+      // Filter to only show staff members (trainers and admins)
+      const staffMembers = response.data.filter(user =>
+        user.role === "trainor" || user.role === "admin"
+      )
+      setStaff(staffMembers)
     } catch (error) {
       console.error("Error fetching staff:", error)
       toast.error("Failed to load staff")
@@ -72,22 +87,32 @@ const OwnerStaff = () => {
     }
   }
 
+  const fetchAppointments = async () => {
+    try {
+      const response = await axios.get("http://localhost:3001/appointments")
+      setAppointments(response.data)
+    } catch (error) {
+      console.error("Error fetching appointments:", error)
+      toast.error("Failed to load appointments")
+    }
+  }
+
   const filterStaff = () => {
     let filtered = [...staff]
 
     // Filter by role
     if (selectedRole !== "all") {
-      filtered = filtered.filter((user) => user.role === selectedRole)
+      filtered = filtered.filter((member) => member.role === selectedRole)
     }
 
     // Filter by search query
     if (searchQuery) {
       const query = searchQuery.toLowerCase()
       filtered = filtered.filter(
-        (user) =>
-          user.name.toLowerCase().includes(query) ||
-          user.email.toLowerCase().includes(query) ||
-          user.username.toLowerCase().includes(query),
+        (member) =>
+          member.name.toLowerCase().includes(query) ||
+          member.email.toLowerCase().includes(query) ||
+          member.username.toLowerCase().includes(query)
       )
     }
 
@@ -99,100 +124,17 @@ const OwnerStaff = () => {
     setFormData((prev) => ({ ...prev, [name]: value }))
   }
 
-  const handleRoleChange = (value) => {
-    setFormData((prev) => ({ ...prev, role: value }))
-  }
-
-  const handleAddStaff = async () => {
-    try {
-      setLoading(true)
-
-      // Check if email already exists
-      const checkUser = await axios.get(`http://localhost:3001/users?email=${formData.email}`)
-
-      if (checkUser.data.length > 0) {
-        toast.error("User with this email already exists")
-        return
-      }
-
-      // Check if username already exists
-      const checkUsername = await axios.get(`http://localhost:3001/users?username=${formData.username}`)
-
-      if (checkUsername.data.length > 0) {
-        toast.error("Username already taken")
-        return
-      }
-
-      const response = await axios.post("http://localhost:3001/users", {
-        ...formData,
-        avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(formData.name)}&background=random`,
-        createdAt: new Date().toISOString(),
-      })
-
-      setStaff([...staff, response.data])
-      setAddStaffDialog(false)
-      resetForm()
-      toast.success("Staff member added successfully")
-    } catch (error) {
-      console.error("Error adding staff:", error)
-      toast.error("Failed to add staff member")
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleEditStaff = async () => {
-    if (!selectedStaff) return
-
-    try {
-      setLoading(true)
-
-      // Check if email already exists and it's not the current user's email
-      if (formData.email !== selectedStaff.email) {
-        const checkUser = await axios.get(`http://localhost:3001/users?email=${formData.email}`)
-
-        if (checkUser.data.length > 0) {
-          toast.error("User with this email already exists")
-          return
+  const handleScheduleChange = (day, field, value) => {
+    setFormData((prev) => ({
+      ...prev,
+      schedule: {
+        ...prev.schedule,
+        [day]: {
+          ...prev.schedule[day],
+          [field]: value
         }
       }
-
-      // Check if username already exists and it's not the current user's username
-      if (formData.username !== selectedStaff.username) {
-        const checkUsername = await axios.get(`http://localhost:3001/users?username=${formData.username}`)
-
-        if (checkUsername.data.length > 0) {
-          toast.error("Username already taken")
-          return
-        }
-      }
-
-      const updateData = {
-        name: formData.name,
-        username: formData.username,
-        email: formData.email,
-        role: formData.role,
-        specialization: formData.specialization,
-        salary: formData.salary,
-      }
-
-      // Only update password if it's provided
-      if (formData.password) {
-        updateData.password = formData.password
-      }
-
-      const response = await axios.patch(`http://localhost:3001/users/${selectedStaff.id}`, updateData)
-
-      setStaff(staff.map((u) => (u.id === selectedStaff.id ? response.data : u)))
-      setEditStaffDialog(false)
-      resetForm()
-      toast.success("Staff member updated successfully")
-    } catch (error) {
-      console.error("Error updating staff:", error)
-      toast.error("Failed to update staff member")
-    } finally {
-      setLoading(false)
-    }
+    }))
   }
 
   const handleDeleteStaff = async () => {
@@ -201,34 +143,40 @@ const OwnerStaff = () => {
     try {
       setLoading(true)
       await axios.delete(`http://localhost:3001/users/${selectedStaff.id}`)
-
-      setStaff(staff.filter((u) => u.id !== selectedStaff.id))
+      setStaff(staff.filter((s) => s.id !== selectedStaff.id))
       setDeleteStaffDialog(false)
-      toast.success("Staff member deleted successfully")
+      toast.success("Staff member terminated successfully")
     } catch (error) {
       console.error("Error deleting staff:", error)
-      toast.error("Failed to delete staff member")
+      toast.error("Failed to terminate staff member")
     } finally {
       setLoading(false)
     }
   }
 
-  const openEditDialog = (user) => {
-    setSelectedStaff(user)
+  const openViewDialog = (member) => {
+    setSelectedStaff(member)
     setFormData({
-      name: user.name,
-      username: user.username,
-      email: user.email,
-      password: "", // Don't set the password
-      role: user.role,
-      specialization: user.specialization || "",
-      salary: user.salary || "",
+      name: member.name,
+      username: member.username,
+      email: member.email,
+      role: member.role,
+      status: member.status || "active",
+      schedule: member.schedule || {
+        monday: { start: "09:00", end: "17:00" },
+        tuesday: { start: "09:00", end: "17:00" },
+        wednesday: { start: "09:00", end: "17:00" },
+        thursday: { start: "09:00", end: "17:00" },
+        friday: { start: "09:00", end: "17:00" },
+        saturday: { start: "09:00", end: "13:00" },
+        sunday: { start: "", end: "" }
+      }
     })
-    setEditStaffDialog(true)
+    setViewStaffDialog(true)
   }
 
-  const openDeleteDialog = (user) => {
-    setSelectedStaff(user)
+  const openDeleteDialog = (member) => {
+    setSelectedStaff(member)
     setDeleteStaffDialog(true)
   }
 
@@ -237,23 +185,67 @@ const OwnerStaff = () => {
       name: "",
       username: "",
       email: "",
-      password: "",
-      role: "trainer",
-      specialization: "",
-      salary: "",
+      role: "trainor",
+      status: "active",
+      schedule: {
+        monday: { start: "09:00", end: "17:00" },
+        tuesday: { start: "09:00", end: "17:00" },
+        wednesday: { start: "09:00", end: "17:00" },
+        thursday: { start: "09:00", end: "17:00" },
+        friday: { start: "09:00", end: "17:00" },
+        saturday: { start: "09:00", end: "13:00" },
+        sunday: { start: "", end: "" }
+      }
     })
     setSelectedStaff(null)
+  }
+
+  const getStatusBadge = (status) => {
+    switch (status) {
+      case "active":
+        return <Badge className="bg-green-500/10 text-green-500">Active</Badge>
+      case "inactive":
+        return <Badge className="bg-red-500/10 text-red-500">Inactive</Badge>
+      default:
+        return <Badge className="bg-gray-500/10 text-gray-500">Unknown</Badge>
+    }
+  }
+
+  const getTodaySessions = (trainerId) => {
+    const today = new Date()
+    const todayAppointments = appointments.filter(app => {
+      const appDate = new Date(app.date)
+      return (
+        app.trainerId === trainerId &&
+        appDate.getDate() === today.getDate() &&
+        appDate.getMonth() === today.getMonth() &&
+        appDate.getFullYear() === today.getFullYear()
+      )
+    })
+
+    const completedSessions = todayAppointments.filter(app =>
+      new Date(`${app.date}T${app.time}`) < new Date() &&
+      app.status !== "cancelled" &&
+      app.status !== "declined"
+    ).length
+
+    const scheduledSessions = todayAppointments.filter(app =>
+      new Date(`${app.date}T${app.time}`) > new Date() &&
+      app.status === "scheduled"
+    ).length
+
+    return { completed: completedSessions, scheduled: scheduledSessions }
   }
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col space-y-2">
-        <h2 className="text-3xl font-bold tracking-tight">Staff Management</h2>
-        <p className="text-muted-foreground">Manage trainers, admins, and other staff members.</p>
+        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Staff Management</h2>
+        <p className="text-sm sm:text-base text-muted-foreground">Manage your gym staff and their schedules.</p>
       </div>
 
-      <div className="flex flex-col sm:flex-row justify-between gap-4">
-        <div className="flex items-center gap-2 flex-1">
+      <div className={isMobile ? "flex flex-col gap-4" : "flex flex-col sm:flex-row justify-between gap-4"}>
+        <div className={isMobile ? "flex flex-col gap-4" : "flex items-center gap-2 flex-1"}>
           <div className="relative flex-1">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
@@ -265,404 +257,212 @@ const OwnerStaff = () => {
             />
           </div>
           <Select value={selectedRole} onValueChange={setSelectedRole}>
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger className={isMobile ? "w-full" : "w-[180px]"}>
               <SelectValue placeholder="Filter by role" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Roles</SelectItem>
-              <SelectItem value="trainer">Trainers</SelectItem>
+              <SelectItem value="all">All Staff</SelectItem>
+              <SelectItem value="trainor">Trainers</SelectItem>
               <SelectItem value="admin">Admins</SelectItem>
             </SelectContent>
           </Select>
         </div>
-        <Button onClick={() => setAddStaffDialog(true)}>
-          <UserPlus className="mr-2 h-4 w-4" />
-          Add Staff
-        </Button>
       </div>
 
-      <Tabs defaultValue="all" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="all">All Staff</TabsTrigger>
-          <TabsTrigger value="trainers">Trainers</TabsTrigger>
-          <TabsTrigger value="admins">Admins</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="all">
-          <Card>
-            <CardHeader>
-              <CardTitle>All Staff</CardTitle>
-              <CardDescription>View and manage all staff members</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="rounded-md border">
-                <div className="grid grid-cols-12 p-4 font-medium border-b">
-                  <div className="col-span-3">Name</div>
-                  <div className="col-span-2">Username</div>
-                  <div className="col-span-3">Email</div>
-                  <div className="col-span-2">Role</div>
-                  <div className="col-span-1">Joined</div>
-                  <div className="col-span-1 text-right">Actions</div>
-                </div>
-                <div className="divide-y">
-                  {filteredStaff.length > 0 ? (
-                    filteredStaff.map((user) => (
-                      <div key={user.id} className="grid grid-cols-12 p-4 items-center">
-                        <div className="col-span-3 flex items-center space-x-3">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                            <User className="h-5 w-5 text-primary" />
-                          </div>
-                          <div>
-                            <p className="font-medium">{user.name}</p>
-                          </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Staff Members</CardTitle>
+          <CardDescription>View and manage all staff members</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="w-full overflow-x-auto">
+            {isMobile ? (
+              <div className="space-y-4">
+                {filteredStaff.length > 0 ? (
+                  filteredStaff.map((member) => (
+                    <div key={member.id} className="rounded-lg border p-4 space-y-3">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                          <User className="h-5 w-5 text-primary" />
                         </div>
-                        <div className="col-span-2 text-sm">{user.username}</div>
-                        <div className="col-span-3 text-sm">{user.email}</div>
-                        <div className="col-span-2">
-                          <Badge
-                            variant="outline"
-                            className={
-                              user.role === "admin" ? "bg-primary/10 text-primary" : "bg-orange-500/10 text-orange-500"
-                            }
-                          >
-                            {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
-                          </Badge>
+                        <div className="min-w-0 flex-1">
+                          <p className="font-medium truncate">{member.name}</p>
+                          <p className="text-sm text-muted-foreground truncate">{member.email}</p>
                         </div>
-                        <div className="col-span-1 text-sm text-muted-foreground">
-                          {format(new Date(user.createdAt), "MMM d, yyyy")}
-                        </div>
-                        <div className="col-span-1 text-right">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon">
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem onClick={() => openEditDialog(user)}>
-                                <Edit className="mr-2 h-4 w-4" />
-                                Edit
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => openDeleteDialog(user)}>
-                                <Trash className="mr-2 h-4 w-4" />
-                                Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={() => openViewDialog(member)}>
+                              <User className="mr-2 h-4 w-4" />
+                              View Details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => openDeleteDialog(member)}>
+                              <Trash className="mr-2 h-4 w-4" />
+                              Terminate
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
-                    ))
-                  ) : (
-                    <div className="flex items-center justify-center h-24">
-                      <p className="text-sm text-muted-foreground">No staff members found</p>
+                      <div className="flex items-center justify-between">
+                        <Badge variant="outline" className="capitalize">
+                          {member.role}
+                        </Badge>
+                        {getStatusBadge(member.status)}
+                      </div>
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <Clock className="h-4 w-4" />
+                        Today's Sessions: {getTodaySessions ? getTodaySessions(member.id).length : 0}
+                      </div>
                     </div>
-                  )}
-                </div>
+                  ))
+                ) : (
+                  <div className="text-center py-8 text-sm text-muted-foreground">
+                    No staff members found
+                  </div>
+                )}
               </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="trainers">
-          <Card>
-            <CardHeader>
-              <CardTitle>Trainers</CardTitle>
-              <CardDescription>View and manage gym trainers</CardDescription>
-            </CardHeader>
-            <CardContent>
+            ) : (
               <div className="rounded-md border">
-                <div className="grid grid-cols-12 p-4 font-medium border-b">
-                  <div className="col-span-3">Name</div>
-                  <div className="col-span-2">Username</div>
-                  <div className="col-span-2">Email</div>
-                  <div className="col-span-2">Specialization</div>
-                  <div className="col-span-2">Joined</div>
-                  <div className="col-span-1 text-right">Actions</div>
-                </div>
-                <div className="divide-y">
-                  {filteredStaff.filter((u) => u.role === "trainer").length > 0 ? (
-                    filteredStaff
-                      .filter((u) => u.role === "trainer")
-                      .map((user) => (
-                        <div key={user.id} className="grid grid-cols-12 p-4 items-center">
-                          <div className="col-span-3 flex items-center space-x-3">
-                            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                              <User className="h-5 w-5 text-primary" />
-                            </div>
-                            <div>
-                              <p className="font-medium">{user.name}</p>
-                            </div>
-                          </div>
-                          <div className="col-span-2 text-sm">{user.username}</div>
-                          <div className="col-span-2 text-sm">{user.email}</div>
-                          <div className="col-span-2 text-sm">{user.specialization || "General Fitness"}</div>
-                          <div className="col-span-2 text-sm text-muted-foreground">
-                            {format(new Date(user.createdAt), "MMM d, yyyy")}
-                          </div>
-                          <div className="col-span-1 text-right">
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon">
-                                  <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem onClick={() => openEditDialog(user)}>
-                                  <Edit className="mr-2 h-4 w-4" />
-                                  Edit
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => openDeleteDialog(user)}>
-                                  <Trash className="mr-2 h-4 w-4" />
-                                  Delete
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </div>
-                        </div>
-                      ))
-                  ) : (
-                    <div className="flex items-center justify-center h-24">
-                      <p className="text-sm text-muted-foreground">No trainers found</p>
-                    </div>
-                  )}
+                <div className="overflow-x-auto">
+                    <Table className="min-w-[800px]">
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Name</TableHead>
+                          <TableHead>Role</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead>Today's Sessions</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      {filteredStaff.length > 0 ? (
+                        filteredStaff.map((member, index) => (
+                          <TableRow
+                            key={member.id}
+                            className={index % 2 === 0 ? "bg-white" : "bg-gray-50"}
+                          >
+                            <TableCell className="flex items-center space-x-3 min-w-[250px]">
+                              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                                <User className="h-5 w-5 text-primary" />
+                              </div>
+                              <div className="min-w-0">
+                                <p className="font-medium truncate">{member.name}</p>
+                                <p className="text-xs text-muted-foreground truncate">{member.email}</p>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant="outline" className="capitalize">
+                                {member.role}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>{getStatusBadge(member.status)}</TableCell>
+                            <TableCell>
+                              <Clock className="h-4 w-4 mr-1 inline-block" />
+                              <span className="text-xs">
+                                {getTodaySessions ? getTodaySessions(member.id).scheduled : 0}
+                              </span>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" size="icon">
+                                    <MoreHorizontal className="h-4 w-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem onClick={() => openViewDialog(member)}>
+                                    <User className="mr-2 h-4 w-4" />
+                                    View Details
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => openDeleteDialog(member)}>
+                                    <Trash className="mr-2 h-4 w-4" />
+                                    Terminate
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      ) : (
+                        <TableRow>
+                          <TableCell colSpan={5} className="h-24 text-center">
+                            <p className="text-sm text-muted-foreground">No staff members found</p>
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </Table>
+
                 </div>
               </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
+            )}
+          </div>
+        </CardContent>
+      </Card>
 
-        <TabsContent value="admins">
-          <Card>
-            <CardHeader>
-              <CardTitle>Admins</CardTitle>
-              <CardDescription>View and manage admin staff</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="rounded-md border">
-                <div className="grid grid-cols-12 p-4 font-medium border-b">
-                  <div className="col-span-3">Name</div>
-                  <div className="col-span-2">Username</div>
-                  <div className="col-span-3">Email</div>
-                  <div className="col-span-2">Role</div>
-                  <div className="col-span-1">Joined</div>
-                  <div className="col-span-1 text-right">Actions</div>
-                </div>
-                <div className="divide-y">
-                  {filteredStaff.filter((u) => u.role === "admin").length > 0 ? (
-                    filteredStaff
-                      .filter((u) => u.role === "admin")
-                      .map((user) => (
-                        <div key={user.id} className="grid grid-cols-12 p-4 items-center">
-                          <div className="col-span-3 flex items-center space-x-3">
-                            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                              <User className="h-5 w-5 text-primary" />
-                            </div>
-                            <div>
-                              <p className="font-medium">{user.name}</p>
-                            </div>
-                          </div>
-                          <div className="col-span-2 text-sm">{user.username}</div>
-                          <div className="col-span-3 text-sm">{user.email}</div>
-                          <div className="col-span-2">
-                            <Badge variant="outline" className="bg-primary/10 text-primary">
-                              Admin
-                            </Badge>
-                          </div>
-                          <div className="col-span-1 text-sm text-muted-foreground">
-                            {format(new Date(user.createdAt), "MMM d, yyyy")}
-                          </div>
-                          <div className="col-span-1 text-right">
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon">
-                                  <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem onClick={() => openEditDialog(user)}>
-                                  <Edit className="mr-2 h-4 w-4" />
-                                  Edit
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => openDeleteDialog(user)}>
-                                  <Trash className="mr-2 h-4 w-4" />
-                                  Delete
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </div>
-                        </div>
-                      ))
-                  ) : (
-                    <div className="flex items-center justify-center h-24">
-                      <p className="text-sm text-muted-foreground">No admins found</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
-
-      {/* Add Staff Dialog */}
-      <Dialog open={addStaffDialog} onOpenChange={setAddStaffDialog}>
-        <DialogContent className="sm:max-w-[500px]">
+      {/* View Staff Dialog */}
+      <Dialog open={viewStaffDialog} onOpenChange={setViewStaffDialog}>
+        <DialogContent className={isMobile ? "w-[95vw] max-w-[95vw] p-4" : "sm:max-w-[600px]"}>
           <DialogHeader>
-            <DialogTitle>Add New Staff Member</DialogTitle>
-            <DialogDescription>Create a new staff account in the system.</DialogDescription>
+            <DialogTitle>Staff Details</DialogTitle>
+            <DialogDescription>View staff information and schedule</DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="grid gap-2">
-              <Label htmlFor="name">Full Name</Label>
-              <Input id="name" name="name" value={formData.name} onChange={handleInputChange} />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="username">Username</Label>
-              <Input id="username" name="username" value={formData.username} onChange={handleInputChange} />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" name="email" type="email" value={formData.email} onChange={handleInputChange} />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                name="password"
-                type="password"
-                value={formData.password}
-                onChange={handleInputChange}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="grid gap-2">
-                <Label htmlFor="role">Role</Label>
-                <Select value={formData.role} onValueChange={handleRoleChange}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a role" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="trainer">Trainer</SelectItem>
-                    <SelectItem value="admin">Admin</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              {formData.role === "trainer" && (
-                <div className="grid gap-2">
-                  <Label htmlFor="specialization">Specialization</Label>
-                  <Input
-                    id="specialization"
-                    name="specialization"
-                    value={formData.specialization}
-                    onChange={handleInputChange}
-                    placeholder="e.g. Strength Training"
-                  />
+          <div className="grid gap-6 py-4">
+            {selectedStaff && (
+              <>
+                <div className="flex items-center space-x-4">
+                  <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
+                    <User className="h-8 w-8 text-primary" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold">{selectedStaff.name}</h3>
+                    <p className="text-sm text-muted-foreground">{selectedStaff.email}</p>
+                  </div>
                 </div>
-              )}
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="salary">Salary (₱)</Label>
-              <Input
-                id="salary"
-                name="salary"
-                type="number"
-                value={formData.salary}
-                onChange={handleInputChange}
-                placeholder="e.g. 25000"
-              />
-            </div>
+                <div className="grid gap-4">
+                  <div className="grid gap-2">
+                    <h4 className="text-sm font-medium text-muted-foreground">Account Information</h4>
+                    <div className="grid gap-2 rounded-lg border p-4">
+                      <div className="flex justify-between">
+                        <span className="text-sm font-medium">Username</span>
+                        <span className="text-sm">{selectedStaff.username}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-sm font-medium">Role</span>
+                        <span className="text-sm capitalize">{selectedStaff.role}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-sm font-medium">Status</span>
+                        {getStatusBadge(selectedStaff.status)}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="grid gap-2">
+                    <h4 className="text-sm font-medium text-muted-foreground">Schedule</h4>
+                    <div className="grid gap-2 rounded-lg border p-4">
+                      {Object.entries(formData.schedule).map(([day, times]) => (
+                        <div key={day} className="flex justify-between">
+                          <span className="text-sm font-medium capitalize">{day}</span>
+                          <span className="text-sm">
+                            {times.start && times.end ? `${times.start} - ${times.end}` : "Off"}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setAddStaffDialog(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleAddStaff} disabled={loading}>
-              {loading ? "Adding..." : "Add Staff Member"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Edit Staff Dialog */}
-      <Dialog open={editStaffDialog} onOpenChange={setEditStaffDialog}>
-        <DialogContent className="sm:max-w-[500px]">
-          <DialogHeader>
-            <DialogTitle>Edit Staff Member</DialogTitle>
-            <DialogDescription>Update staff information.</DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="grid gap-2">
-              <Label htmlFor="edit-name">Full Name</Label>
-              <Input id="edit-name" name="name" value={formData.name} onChange={handleInputChange} />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="username">Username</Label>
-              <Input id="username" name="username" value={formData.username} onChange={handleInputChange} />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="edit-email">Email</Label>
-              <Input id="edit-email" name="email" type="email" value={formData.email} onChange={handleInputChange} />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="edit-password">Password (leave blank to keep current)</Label>
-              <Input
-                id="edit-password"
-                name="password"
-                type="password"
-                value={formData.password}
-                onChange={handleInputChange}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="grid gap-2">
-                <Label htmlFor="role">Role</Label>
-                <Select value={formData.role} onValueChange={handleRoleChange}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a role" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="trainer">Trainer</SelectItem>
-                    <SelectItem value="admin">Admin</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              {formData.role === "trainer" && (
-                <div className="grid gap-2">
-                  <Label htmlFor="specialization">Specialization</Label>
-                  <Input
-                    id="specialization"
-                    name="specialization"
-                    value={formData.specialization}
-                    onChange={handleInputChange}
-                    placeholder="e.g. Strength Training"
-                  />
-                </div>
-              )}
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="salary">Salary (₱)</Label>
-              <Input
-                id="salary"
-                name="salary"
-                type="number"
-                value={formData.salary}
-                onChange={handleInputChange}
-                placeholder="e.g. 25000"
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditStaffDialog(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleEditStaff} disabled={loading}>
-              {loading ? "Updating..." : "Update Staff Member"}
+            <Button variant="outline" onClick={() => setViewStaffDialog(false)} className={isMobile ? "w-full" : ""}>
+              Close
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -670,11 +470,11 @@ const OwnerStaff = () => {
 
       {/* Delete Staff Dialog */}
       <Dialog open={deleteStaffDialog} onOpenChange={setDeleteStaffDialog}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className={isMobile ? "w-[95vw] max-w-[95vw] p-4" : "sm:max-w-[425px]"}>
           <DialogHeader>
-            <DialogTitle>Delete Staff Member</DialogTitle>
+            <DialogTitle>Terminate Staff</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete this staff member? This action cannot be undone.
+              Are you sure you want to terminate this staff member? This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">
@@ -690,12 +490,12 @@ const OwnerStaff = () => {
               </div>
             )}
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteStaffDialog(false)}>
+          <DialogFooter className={isMobile ? "flex-col gap-2" : ""}>
+            <Button variant="outline" onClick={() => setDeleteStaffDialog(false)} className={isMobile ? "w-full" : ""}>
               Cancel
             </Button>
-            <Button variant="destructive" onClick={handleDeleteStaff} disabled={loading}>
-              {loading ? "Deleting..." : "Delete Staff Member"}
+            <Button variant="destructive" onClick={handleDeleteStaff} disabled={loading} className={isMobile ? "w-full" : ""}>
+              {loading ? "Terminating..." : "Terminate"}
             </Button>
           </DialogFooter>
         </DialogContent>

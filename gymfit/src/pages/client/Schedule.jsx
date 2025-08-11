@@ -29,22 +29,41 @@ const ClientSchedule = () => {
   const [date, setDate] = useState(new Date())
   const [trainers, setTrainers] = useState([])
   const [selectedTrainer, setSelectedTrainer] = useState("")
-  const [selectedTime, setSelectedTime] = useState("")
+  const [startTime, setStartTime] = useState("")
+  const [endTime, setEndTime] = useState("")
+  const [trainingRegime, setTrainingRegime] = useState("")
   const [bookingDialog, setBookingDialog] = useState(false)
   const [cancelDialog, setCancelDialog] = useState(false)
   const [selectedAppointment, setSelectedAppointment] = useState(null)
   const [loading, setLoading] = useState(false)
 
   const timeSlots = [
-    "09:00:00",
-    "10:00:00",
-    "11:00:00",
-    "12:00:00",
-    "13:00:00",
-    "14:00:00",
-    "15:00:00",
-    "16:00:00",
-    "17:00:00",
+    "09:00:00", "10:00:00", "11:00:00", "12:00:00", "13:00:00",
+    "14:00:00", "15:00:00", "16:00:00", "17:00:00", "18:00:00",
+    "19:00:00", "20:00:00"
+  ]
+
+  const formatTimeRange = (startTime, endTime) => {
+    try {
+      if (!startTime || !endTime) return "Time not set";
+      const start = new Date(`2000-01-01T${startTime}`);
+      const end = new Date(`2000-01-01T${endTime}`);
+      return `${format(start, "h:mm a")} - ${format(end, "h:mm a")}`;
+    } catch (error) {
+      console.error("Error formatting time range:", error);
+      return "Invalid time";
+    }
+  };
+
+  const trainingRegimes = [
+    { value: "full_body", label: "Full Body Workout" },
+    { value: "upper_body", label: "Upper Body Focus" },
+    { value: "lower_body", label: "Lower Body Focus" },
+    { value: "cardio", label: "Cardio Training" },
+    { value: "strength", label: "Strength Training" },
+    { value: "flexibility", label: "Flexibility & Mobility" },
+    { value: "hiit", label: "HIIT Training" },
+    { value: "recovery", label: "Recovery Session" }
   ]
 
   useEffect(() => {
@@ -54,17 +73,55 @@ const ClientSchedule = () => {
 
   const fetchTrainers = async () => {
     try {
-      const response = await axios.get("http://localhost:3001/users?role=trainer")
-      setTrainers(response.data)
+      const trainerResponse = await axios.get("http://localhost:3001/users?role=trainer")
+      const trainorResponse = await axios.get("http://localhost:3001/users?role=trainor")
+      const allTrainers = [...trainerResponse.data, ...trainorResponse.data]
+      setTrainers(allTrainers)
     } catch (error) {
       console.error("Error fetching trainers:", error)
       toast.error("Failed to load trainers")
     }
   }
 
+  const isTrainerAvailable = (trainerId, selectedDate, startTime, endTime) => {
+    // Check if the trainer has any appointments that overlap with the selected time range
+    return !appointments.some(
+      (appointment) =>
+        appointment.trainerId === trainerId &&
+        appointment.date === format(selectedDate, "yyyy-MM-dd") &&
+        appointment.status !== "cancelled" &&
+        (
+          (startTime >= appointment.startTime && startTime < appointment.endTime) ||
+          (endTime > appointment.startTime && endTime <= appointment.endTime) ||
+          (startTime <= appointment.startTime && endTime >= appointment.endTime)
+        )
+    )
+  }
+
+  const getAvailableTrainers = () => {
+    if (!startTime || !endTime) return trainers
+
+    return trainers.filter((trainer) =>
+      isTrainerAvailable(trainer.id, date, startTime, endTime)
+    )
+  }
+
   const handleBookSession = async () => {
-    if (!selectedTrainer || !selectedTime) {
-      toast.error("Please select a trainer and time slot")
+    if (!selectedTrainer || !startTime || !endTime || !trainingRegime) {
+      toast.error("Please select a trainer, time range, and training regime")
+      return
+    }
+
+    // Check if end time is after start time
+    if (endTime <= startTime) {
+      toast.error("End time must be after start time")
+      return
+    }
+
+    // Check if the selected date and time is in the past
+    const selectedDateTime = new Date(`${format(date, "yyyy-MM-dd")}T${startTime}`)
+    if (selectedDateTime < new Date()) {
+      toast.error("Cannot book sessions in the past")
       return
     }
 
@@ -73,10 +130,13 @@ const ClientSchedule = () => {
     const appointmentData = {
       trainerId: selectedTrainer,
       date: format(date, "yyyy-MM-dd"),
-      time: selectedTime,
+      startTime: startTime,
+      endTime: endTime,
+      trainingRegime: trainingRegime,
       type: "Personal Training",
       notes: "",
-      status: "scheduled",
+      status: "pending",
+      isPaid: false
     }
 
     const success = await bookAppointment(appointmentData)
@@ -84,7 +144,9 @@ const ClientSchedule = () => {
     if (success) {
       setBookingDialog(false)
       setSelectedTrainer("")
-      setSelectedTime("")
+      setStartTime("")
+      setEndTime("")
+      setTrainingRegime("")
     }
 
     setLoading(false)
@@ -112,16 +174,60 @@ const ClientSchedule = () => {
     return appointments.filter((appointment) => isSameDay(new Date(appointment.date), date))
   }
 
-  const isTimeSlotAvailable = (time) => {
-    if (!selectedTrainer) return true
+  const getAppointmentStatus = (appointment) => {
+    const appointmentDateTime = new Date(`${appointment.date}T${appointment.time}`)
+    const isPast = appointmentDateTime < new Date()
 
-    return !appointments.some(
-      (appointment) =>
-        appointment.trainerId === selectedTrainer &&
-        appointment.date === format(date, "yyyy-MM-dd") &&
-        appointment.time === time &&
-        appointment.status !== "cancelled",
-    )
+    if (isPast && appointment.status === "scheduled") {
+      return "completed"
+    }
+    return appointment.status
+  }
+
+  const getStatusBadge = (status) => {
+    switch (status) {
+      case "completed":
+        return (
+          <Badge variant="default" className="bg-green-500/10 text-green-500">
+            Completed
+          </Badge>
+        )
+      case "declined":
+        return (
+          <Badge variant="destructive">
+            Declined
+          </Badge>
+        )
+      case "pending":
+        return (
+          <Badge variant="secondary">
+            Pending
+          </Badge>
+        )
+      case "cancelled":
+        return (
+          <Badge variant="destructive">
+            Cancelled
+          </Badge>
+        )
+      case "scheduled":
+        return (
+          <Badge variant="default">
+            Scheduled
+          </Badge>
+        )
+      default:
+        return (
+          <Badge variant="default">
+            {status}
+          </Badge>
+        )
+    }
+  }
+
+  const getTrainingRegimeLabel = (trainingRegime) => {
+    const regime = trainingRegimes.find((r) => r.value === trainingRegime)
+    return regime ? regime.label : "Unknown Training Regime"
   }
 
   return (
@@ -139,7 +245,7 @@ const ClientSchedule = () => {
 
         <TabsContent value="calendar" className="space-y-4">
           <div className="flex flex-col md:flex-row gap-4">
-            <Card className="flex-1">
+            <Card className="w-[300px]">
               <CardHeader>
                 <CardTitle>Select Date</CardTitle>
                 <CardDescription>Choose a date for your training session</CardDescription>
@@ -154,7 +260,11 @@ const ClientSchedule = () => {
                 />
               </CardContent>
               <CardFooter>
-                <Button onClick={() => setBookingDialog(true)} className="w-full">
+                <Button 
+                  onClick={() => setBookingDialog(true)} 
+                  className="w-full"
+                  disabled={date < new Date(new Date().setHours(0, 0, 0, 0))}
+                >
                   Book Session
                 </Button>
               </CardFooter>
@@ -177,44 +287,41 @@ const ClientSchedule = () => {
                   ) : (
                     getAppointmentsForDate(date).map((appointment) => {
                       const trainer = trainers.find((t) => t.id === appointment.trainerId)
+                      const status = getAppointmentStatus(appointment)
                       return (
                         <div key={appointment.id} className="flex flex-col space-y-2 rounded-md border p-4">
                           <div className="flex justify-between items-start">
                             <div className="space-y-1">
                               <p className="font-medium">Session with {trainer?.name || "Unknown Trainer"}</p>
                               <div className="flex items-center text-sm text-muted-foreground">
-                                <Clock className="mr-1 h-4 w-4" />
-                                {format(new Date(`2000-01-01T${appointment.time}`), "h:mm a")}
+                                <Clock className="mr-1 h-4 w-4 text-red-600" />
+                                {formatTimeRange(appointment.startTime, appointment.endTime)}
+                              </div>
+                              <div className="text-sm text-muted-foreground">
+                                Training: {getTrainingRegimeLabel(appointment.trainingRegime)}
                               </div>
                             </div>
-                            <Badge
-                              variant={
-                                appointment.status === "cancelled"
-                                  ? "destructive"
-                                  : appointment.isPaid
-                                    ? "outline"
-                                    : "secondary"
-                              }
-                            >
-                              {appointment.status === "cancelled"
-                                ? "Cancelled"
-                                : appointment.isPaid
-                                  ? "Paid"
-                                  : "Unpaid"}
-                            </Badge>
+                            <div className="flex flex-col items-end gap-2">
+                              {getStatusBadge(status)}
+                              <Badge
+                                variant={appointment.isPaid ? "outline" : "secondary"}
+                              >
+                                {appointment.isPaid ? "Paid" : "Unpaid"}
+                              </Badge>
+                            </div>
                           </div>
 
-                          {appointment.status !== "cancelled" && (
+                          {status === "scheduled" && (
                             <div className="flex space-x-2 pt-2">
                               <Button
                                 size="sm"
-                                variant="destructive"
+                                variant="outline"
                                 onClick={() => {
                                   setSelectedAppointment(appointment)
                                   setCancelDialog(true)
                                 }}
                               >
-                                Cancel
+                                Cancel Session
                               </Button>
                             </div>
                           )}
@@ -245,57 +352,52 @@ const ClientSchedule = () => {
                   </div>
                 ) : (
                   appointments
-                    .sort((a, b) => new Date(`${a.date}T${a.time}`) - new Date(`${b.date}T${b.time}`))
+                    .sort((a, b) => {
+                      const dateA = new Date(`${a.date}T${a.startTime}`);
+                      const dateB = new Date(`${b.date}T${b.startTime}`);
+                      return dateA - dateB;
+                    })
                     .map((appointment) => {
                       const trainer = trainers.find((t) => t.id === appointment.trainerId)
-                      const appointmentDate = new Date(`${appointment.date}T${appointment.time}`)
-                      const isPast = appointmentDate < new Date()
-
+                      const status = getAppointmentStatus(appointment)
                       return (
                         <div key={appointment.id} className="flex flex-col space-y-2 rounded-md border p-4">
                           <div className="flex justify-between items-start">
                             <div className="space-y-1">
                               <p className="font-medium">Session with {trainer?.name || "Unknown Trainer"}</p>
                               <div className="flex items-center text-sm text-muted-foreground">
-                                <CalendarIcon className="mr-1 h-4 w-4" />
+                                <CalendarIcon className="mr-1 h-4 w-4 text-red-600" />
                                 {format(new Date(appointment.date), "MMMM d, yyyy")}
-                                <Clock className="ml-2 mr-1 h-4 w-4" />
-                                {format(new Date(`2000-01-01T${appointment.time}`), "h:mm a")}
+                              </div>
+                              <div className="flex items-center text-sm text-muted-foreground">
+                                <Clock className="mr-1 h-4 w-4 text-red-600" />
+                                {formatTimeRange(appointment.startTime, appointment.endTime)}
+                              </div>
+                              <div className="text-sm text-muted-foreground">
+                                Training: {getTrainingRegimeLabel(appointment.trainingRegime)}
                               </div>
                             </div>
-                            <div className="flex space-x-2">
-                              {isPast && appointment.status !== "cancelled" && (
-                                <Badge variant="default">Completed</Badge>
-                              )}
+                            <div className="flex flex-col items-end gap-2">
+                              {getStatusBadge(status)}
                               <Badge
-                                variant={
-                                  appointment.status === "cancelled"
-                                    ? "destructive"
-                                    : appointment.isPaid
-                                      ? "outline"
-                                      : "secondary"
-                                }
+                                variant={appointment.isPaid ? "outline" : "secondary"}
                               >
-                                {appointment.status === "cancelled"
-                                  ? "Cancelled"
-                                  : appointment.isPaid
-                                    ? "Paid"
-                                    : "Unpaid"}
+                                {appointment.isPaid ? "Paid" : "Unpaid"}
                               </Badge>
                             </div>
                           </div>
 
-                          {!isPast && appointment.status !== "cancelled" && (
+                          {status === "scheduled" && (
                             <div className="flex space-x-2 pt-2">
                               <Button
                                 size="sm"
-                                variant="destructive"
+                                variant="outline"
                                 onClick={() => {
                                   setSelectedAppointment(appointment)
                                   setCancelDialog(true)
                                 }}
                               >
-                                Cancel
+                                Cancel Session
                               </Button>
                             </div>
                           )}
@@ -315,7 +417,7 @@ const ClientSchedule = () => {
           <DialogHeader>
             <DialogTitle>Book a Training Session</DialogTitle>
             <DialogDescription>
-              Select a trainer and time slot for your session on {format(date, "MMMM d, yyyy")}.
+              Select a trainer, time range, and training regime for your session on {format(date, "MMMM d, yyyy")}.
             </DialogDescription>
           </DialogHeader>
 
@@ -327,7 +429,7 @@ const ClientSchedule = () => {
                   <SelectValue placeholder="Select a trainer" />
                 </SelectTrigger>
                 <SelectContent>
-                  {trainers.map((trainer) => (
+                  {getAvailableTrainers().map((trainer) => (
                     <SelectItem key={trainer.id} value={trainer.id}>
                       {trainer.name}
                     </SelectItem>
@@ -337,18 +439,67 @@ const ClientSchedule = () => {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">Time Slot</label>
-              <Select value={selectedTime} onValueChange={setSelectedTime}>
+              <label className="text-sm font-medium">Training Regime</label>
+              <Select value={trainingRegime} onValueChange={setTrainingRegime}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select a time" />
+                  <SelectValue placeholder="Select training regime" />
                 </SelectTrigger>
                 <SelectContent>
-                  {timeSlots.map((time) => (
-                    <SelectItem key={time} value={time} disabled={!isTimeSlotAvailable(time)}>
-                      {format(new Date(`2000-01-01T${time}`), "h:mm a")}
-                      {!isTimeSlotAvailable(time) && " (Unavailable)"}
+                  {trainingRegimes.map((regime) => (
+                    <SelectItem key={regime.value} value={regime.value}>
+                      {regime.label}
                     </SelectItem>
                   ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Start Time</label>
+              <Select value={startTime} onValueChange={setStartTime}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select start time" />
+                </SelectTrigger>
+                <SelectContent>
+                  {timeSlots.map((time) => {
+                    const isPast = new Date(`${format(date, "yyyy-MM-dd")}T${time}`) < new Date()
+                    return (
+                      <SelectItem 
+                        key={time} 
+                        value={time} 
+                        disabled={isPast}
+                      >
+                        {format(new Date(`2000-01-01T${time}`), "h:mm a")}
+                        {isPast && " (Past)"}
+                      </SelectItem>
+                    )
+                  })}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium">End Time</label>
+              <Select value={endTime} onValueChange={setEndTime}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select end time" />
+                </SelectTrigger>
+                <SelectContent>
+                  {timeSlots.map((time) => {
+                    const isPast = new Date(`${format(date, "yyyy-MM-dd")}T${time}`) < new Date()
+                    const isBeforeStart = startTime && time <= startTime
+                    return (
+                      <SelectItem 
+                        key={time} 
+                        value={time} 
+                        disabled={isPast || isBeforeStart}
+                      >
+                        {format(new Date(`2000-01-01T${time}`), "h:mm a")}
+                        {isPast && " (Past)"}
+                        {isBeforeStart && " (Before start time)"}
+                      </SelectItem>
+                    )
+                  })}
                 </SelectContent>
               </Select>
             </div>
@@ -358,7 +509,10 @@ const ClientSchedule = () => {
             <Button variant="outline" onClick={() => setBookingDialog(false)}>
               Cancel
             </Button>
-            <Button onClick={handleBookSession} disabled={loading}>
+            <Button 
+              onClick={handleBookSession} 
+              disabled={loading || !selectedTrainer || !startTime || !endTime || !trainingRegime || new Date(`${format(date, "yyyy-MM-dd")}T${startTime}`) < new Date()}
+            >
               {loading ? "Booking..." : "Book Session"}
             </Button>
           </DialogFooter>

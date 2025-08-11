@@ -38,18 +38,28 @@ export const ScheduleProvider = ({ children }) => {
       if (!silent) setLoading(true)
       let url = "http://localhost:3001/appointments"
 
-      // Filter appointments based on user role
-      if (user.role === "client") {
-        url += `?clientId=${user.id}`
-      } else if (user.role === "trainer") {
+      // Filter appointments based on user role and relationships
+      if (user.role === "trainee" || user.role === "client") {
+        url += `?traineeId=${user.id}`
+      } else if (user.role === "trainer" || user.role === "trainor") {
         url += `?trainerId=${user.id}`
       }
 
       const response = await axios.get(url)
 
+      // Filter appointments to ensure they belong to the current user
+      const filteredAppointments = response.data.filter(appointment => {
+        if (user.role === "trainee" || user.role === "client") {
+          return appointment.traineeId === user.id
+        } else if (user.role === "trainer" || user.role === "trainor") {
+          return appointment.trainerId === user.id
+        }
+        return false
+      })
+
       // Only update state if there are changes
-      if (JSON.stringify(response.data) !== JSON.stringify(appointments)) {
-        setAppointments(response.data)
+      if (JSON.stringify(filteredAppointments) !== JSON.stringify(appointments)) {
+        setAppointments(filteredAppointments)
       }
     } catch (error) {
       console.error("Error fetching appointments:", error)
@@ -69,45 +79,82 @@ export const ScheduleProvider = ({ children }) => {
 
       // Check for conflicts
       const conflictCheck = await axios.get(
-        `http://localhost:3001/appointments?date=${appointmentData.date}&time=${appointmentData.time}&trainerId=${appointmentData.trainerId}`,
+        `http://localhost:3001/appointments?date=${appointmentData.date}&trainerId=${appointmentData.trainerId}`,
       )
 
-      if (conflictCheck.data.length > 0) {
-        toast.error("This time slot is already booked")
-        return false
+      // Check if there are any overlapping appointments
+      const hasConflict = conflictCheck.data.some((existingAppointment) => {
+        if (existingAppointment.status === "cancelled") return false;
+        
+        const existingStart = new Date(`${existingAppointment.date}T${existingAppointment.startTime}`);
+        const existingEnd = new Date(`${existingAppointment.date}T${existingAppointment.endTime}`);
+        const newStart = new Date(`${appointmentData.date}T${appointmentData.startTime}`);
+        const newEnd = new Date(`${appointmentData.date}T${appointmentData.endTime}`);
+        
+        return (newStart < existingEnd && newEnd > existingStart);
+      });
+
+      if (hasConflict) {
+        toast.error("This time slot overlaps with an existing appointment");
+        return false;
       }
 
-      // Create appointment
+      // Get trainee name for notification
+      const traineeResponse = await axios.get(`http://localhost:3001/users/${user.id}`);
+      const traineeName = traineeResponse.data.name;
+
+      // Get trainer name for notification
+      const trainerResponse = await axios.get(`http://localhost:3001/users/${appointmentData.trainerId}`);
+      const trainerName = trainerResponse.data.name;
+
+      // Create appointment with scheduled status
       const response = await axios.post("http://localhost:3001/appointments", {
         ...appointmentData,
-        clientId: user.id,
-        status: "scheduled",
-        isPaid: false,
+        traineeId: user.id,
+        status: "scheduled", // Set status directly to scheduled
         createdAt: new Date().toISOString(),
-      })
+      });
 
       // Update local state immediately for real-time feel
-      setAppointments((prev) => [...prev, response.data])
-      toast.success("Appointment booked successfully")
+      setAppointments((prev) => [...prev, response.data]);
+      toast.success("Session booked successfully");
 
       // Create notification for trainer
       await axios.post("http://localhost:3001/notifications", {
         userId: appointmentData.trainerId,
-        type: "new_appointment",
-        message: `New appointment booked for ${appointmentData.date} at ${appointmentData.time}`,
+        type: "session_booked",
+        message: `${traineeName} has booked a ${appointmentData.trainingRegime} session on ${appointmentData.date} from ${appointmentData.startTime} to ${appointmentData.endTime}`,
         isRead: false,
         createdAt: new Date().toISOString(),
-      })
+      });
 
-      return true
+      // Get all admins and owners
+      const adminsResponse = await axios.get("http://localhost:3001/users?role=admin");
+      const ownersResponse = await axios.get("http://localhost:3001/users?role=owner");
+      const adminsAndOwners = [...adminsResponse.data, ...ownersResponse.data];
+
+      // Create notifications for admins and owners
+      await Promise.all(
+        adminsAndOwners.map((admin) =>
+          axios.post("http://localhost:3001/notifications", {
+            userId: admin.id,
+            type: "session_booked",
+            message: `${traineeName} has successfully booked a ${appointmentData.trainingRegime} session with ${trainerName} on ${appointmentData.date} from ${appointmentData.startTime} to ${appointmentData.endTime}`,
+            isRead: false,
+            createdAt: new Date().toISOString(),
+          })
+        )
+      );
+
+      return true;
     } catch (error) {
-      console.error("Error booking appointment:", error)
-      toast.error("Failed to book appointment")
-      return false
+      console.error("Error booking appointment:", error);
+      toast.error("Failed to book session");
+      return false;
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   const cancelAppointment = async (appointmentId) => {
     try {
@@ -117,6 +164,15 @@ export const ScheduleProvider = ({ children }) => {
       const appointmentResponse = await axios.get(`http://localhost:3001/appointments/${appointmentId}`)
       const appointment = appointmentResponse.data
 
+      // Get user name for notification
+      const userResponse = await axios.get(`http://localhost:3001/users/${user.id}`)
+      const userName = userResponse.data.name
+
+      // Get other user's name for notification
+      const otherUserId = user.role === "trainee" ? appointment.trainerId : appointment.traineeId
+      const otherUserResponse = await axios.get(`http://localhost:3001/users/${otherUserId}`)
+      const otherUserName = otherUserResponse.data.name
+
       // Update appointment status
       await axios.patch(`http://localhost:3001/appointments/${appointmentId}`, {
         status: "cancelled",
@@ -125,23 +181,39 @@ export const ScheduleProvider = ({ children }) => {
       // Update local state immediately
       setAppointments(appointments.map((app) => (app.id === appointmentId ? { ...app, status: "cancelled" } : app)))
 
-      toast.success("Appointment cancelled successfully")
-
       // Create notification for the other party
-      const notifyUserId = user.role === "client" ? appointment.trainerId : appointment.clientId
-
+      const notifyUserId = user.role === "trainee" ? appointment.trainerId : appointment.traineeId
       await axios.post("http://localhost:3001/notifications", {
         userId: notifyUserId,
-        type: "cancelled_appointment",
-        message: `Appointment for ${appointment.date} at ${appointment.time} has been cancelled`,
+        type: "session_cancelled",
+        message: `${userName} cancelled the session scheduled for ${appointment.date} at ${appointment.time}`,
         isRead: false,
         createdAt: new Date().toISOString(),
       })
 
+      // Notify admins and owners
+      const adminsResponse = await axios.get("http://localhost:3001/users?role=admin")
+      const ownersResponse = await axios.get("http://localhost:3001/users?role=owner")
+      const adminsAndOwners = [...adminsResponse.data, ...ownersResponse.data]
+
+      // Create notifications for admins and owners
+      await Promise.all(
+        adminsAndOwners.map((admin) =>
+          axios.post("http://localhost:3001/notifications", {
+            userId: admin.id,
+            type: "session_cancelled_admin",
+            message: `${userName} cancelled their session with ${otherUserName} on ${appointment.date} at ${appointment.time}`,
+            isRead: false,
+            createdAt: new Date().toISOString(),
+          })
+        )
+      )
+
+      toast.success("Session cancelled successfully")
       return true
     } catch (error) {
       console.error("Error cancelling appointment:", error)
-      toast.error("Failed to cancel appointment")
+      toast.error("Failed to cancel session")
       return false
     } finally {
       setLoading(false)

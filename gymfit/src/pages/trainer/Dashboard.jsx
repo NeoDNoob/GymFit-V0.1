@@ -3,18 +3,20 @@
 import { useEffect, useState } from "react"
 import { useAuth } from "../../contexts/AuthContext"
 import { useSchedule } from "../../contexts/ScheduleContext"
-import { Calendar, Clock, Dumbbell, User } from "lucide-react"
+import { Calendar, Clock, Dumbbell, User, MessageSquare, X } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { useNavigate } from "react-router-dom"
 import axios from "axios"
 import { format } from "date-fns"
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar"
+import { toast } from "sonner"
 
-const TrainerDashboard = () => {
+const TrainorDashboard = () => {
   const { user } = useAuth()
   const { appointments, fetchAppointments } = useSchedule()
-  const [clients, setClients] = useState([])
+  const [trainees, setTrainees] = useState([])
   const [stats, setStats] = useState({
     totalSessions: 0,
     upcomingSessions: 0,
@@ -25,7 +27,7 @@ const TrainerDashboard = () => {
 
   useEffect(() => {
     fetchAppointments()
-    fetchClients()
+    fetchTrainees()
   }, [])
 
   useEffect(() => {
@@ -34,84 +36,159 @@ const TrainerDashboard = () => {
     }
   }, [appointments])
 
-  const fetchClients = async () => {
+  const fetchTrainees = async () => {
     try {
-      const response = await axios.get("http://localhost:3001/users?role=client")
-      setClients(response.data)
+      const response = await axios.get("http://localhost:3001/users?role=trainee")
+      setTrainees(response.data)
     } catch (error) {
-      console.error("Error fetching clients:", error)
+      console.error("Error fetching trainees:", error)
+      toast.error("Failed to load trainees")
     }
   }
 
   const calculateStats = () => {
     const now = new Date()
 
-    const upcomingAppointments = appointments.filter(
-      (app) => new Date(`${app.date}T${app.time}`) > now && app.status !== "cancelled",
+    // Only count scheduled and cancelled for total
+    const relevantAppointments = appointments.filter(
+      (app) => app.status === "scheduled" || app.status === "cancelled"
     )
 
+    const upcomingAppointments = appointments.filter(
+      (app) => new Date(`${app.date}T${app.startTime}`) > now && app.status === "scheduled",
+    )
+
+    // Completed: only scheduled and in the past
     const completedAppointments = appointments.filter(
-      (app) => new Date(`${app.date}T${app.time}`) < now && app.status !== "cancelled",
+      (app) => new Date(`${app.date}T${app.startTime}`) < now && app.status === "scheduled"
     )
 
     const cancelledAppointments = appointments.filter((app) => app.status === "cancelled")
 
     setStats({
-      totalSessions: appointments.length,
+      totalSessions: relevantAppointments.length,
       upcomingSessions: upcomingAppointments.length,
       completedSessions: completedAppointments.length,
       cancelledSessions: cancelledAppointments.length,
     })
   }
 
+  const isSessionCompleted = (appointment) => {
+    const now = new Date()
+    const appointmentDateTime = new Date(`${appointment.date}T${appointment.startTime}`)
+    return appointmentDateTime < now && appointment.status === "scheduled"
+  }
+
+  const getSessionStatus = (appointment) => {
+    if (isSessionCompleted(appointment)) {
+      return "completed"
+    }
+    return appointment.status
+  }
+
+  const getStatusBadge = (status) => {
+    switch (status) {
+      case "completed":
+        return (
+          <Badge variant="default" className="bg-green-500/10 text-green-500">
+            Completed
+          </Badge>
+        )
+      case "scheduled":
+        return (
+          <Badge variant="outline" className="bg-black text-white">
+            Scheduled
+          </Badge>
+        )
+      case "cancelled":
+        return (
+          <Badge variant="destructive">
+            Cancelled
+          </Badge>
+        )
+      default:
+        return (
+          <Badge variant="secondary">
+            {status.charAt(0).toUpperCase() + status.slice(1)}
+          </Badge>
+        )
+    }
+  }
+
+  const formatTimeRange = (startTime, endTime) => {
+    try {
+      if (!startTime || !endTime) return "Time not set";
+      const start = new Date(`2000-01-01T${startTime}`);
+      const end = new Date(`2000-01-01T${endTime}`);
+      return `${format(start, "h:mm a")} - ${format(end, "h:mm a")}`;
+    } catch (error) {
+      console.error("Error formatting time range:", error);
+      return "Invalid time";
+    }
+  };
+
+  const getTrainingRegimeLabel = (regime) => {
+    const regimes = {
+      full_body: "Full Body Workout",
+      upper_body: "Upper Body Focus",
+      lower_body: "Lower Body Focus",
+      cardio: "Cardio Training",
+      strength: "Strength Training",
+      flexibility: "Flexibility & Mobility",
+      hiit: "HIIT Training",
+      recovery: "Recovery Session"
+    }
+    return regimes[regime] || regime || "N/A"
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col space-y-2">
         <h2 className="text-3xl font-bold tracking-tight">Welcome back, {user?.name}!</h2>
-        <p className="text-muted-foreground">Here's an overview of your training schedule and clients.</p>
+        <p className="text-muted-foreground">Here's an overview of your training schedule and trainees.</p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Sessions</CardTitle>
-            <Calendar className="h-4 w-4 text-muted-foreground" />
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-base font-semibold text-foreground">Total Sessions</CardTitle>
+            <Calendar className="h-5 w-5 text-primary" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.totalSessions}</div>
+            <div className="text-3xl font-bold text-foreground">{stats.totalSessions}</div>
             <p className="text-xs text-muted-foreground">All time sessions</p>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Upcoming</CardTitle>
-            <Clock className="h-4 w-4 text-muted-foreground" />
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-base font-semibold text-foreground">Upcoming</CardTitle>
+            <Clock className="h-5 w-5 text-primary" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.upcomingSessions}</div>
+            <div className="text-3xl font-bold text-foreground">{stats.upcomingSessions}</div>
             <p className="text-xs text-muted-foreground">Sessions scheduled</p>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Completed</CardTitle>
-            <Dumbbell className="h-4 w-4 text-muted-foreground" />
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-base font-semibold text-foreground">Completed</CardTitle>
+            <Dumbbell className="h-5 w-5 text-primary" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.completedSessions}</div>
+            <div className="text-3xl font-bold text-foreground">{stats.completedSessions}</div>
             <p className="text-xs text-muted-foreground">Sessions completed</p>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Cancelled</CardTitle>
-            <Calendar className="h-4 w-4 text-muted-foreground" />
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-base font-semibold text-foreground">Cancelled</CardTitle>
+            <Calendar className="h-5 w-5 text-primary" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.cancelledSessions}</div>
+            <div className="text-3xl font-bold">{stats.cancelledSessions}</div>
             <p className="text-xs text-muted-foreground">Sessions cancelled</p>
           </CardContent>
         </Card>
@@ -133,26 +210,33 @@ const TrainerDashboard = () => {
                     appDate.getDate() === today.getDate() &&
                     appDate.getMonth() === today.getMonth() &&
                     appDate.getFullYear() === today.getFullYear() &&
-                    app.status !== "cancelled"
+                    (app.status === "scheduled" || isSessionCompleted(app))
                   )
                 })
-                .sort((a, b) => new Date(`2000-01-01T${a.time}`) - new Date(`2000-01-01T${b.time}`))
+                .sort((a, b) => new Date(`2000-01-01T${a.startTime}`) - new Date(`2000-01-01T${b.startTime}`))
                 .map((appointment) => {
-                  const client = clients.find((c) => c.id === appointment.clientId)
+                  const trainee = trainees.find((t) => t.id === appointment.traineeId)
+                  const sessionStatus = getSessionStatus(appointment)
                   return (
                     <div key={appointment.id} className="flex items-center space-x-4 rounded-md border p-4">
                       <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                        <User className="h-5 w-5 text-primary" />
+                        <Avatar className="h-10 w-10">
+                          <AvatarImage src={trainee?.avatar} alt={trainee?.name} />
+                          <AvatarFallback>{trainee?.name?.charAt(0)}</AvatarFallback>
+                        </Avatar>
                       </div>
                       <div className="flex-1 space-y-1">
-                        <p className="text-sm font-medium leading-none">{client?.name || "Unknown Client"}</p>
+                        <p className="text-sm font-medium leading-none">{trainee?.name || "Unknown Trainee"}</p>
                         <p className="text-sm text-muted-foreground">
-                          {format(new Date(`2000-01-01T${appointment.time}`), "h:mm a")}
+                          {formatTimeRange(appointment.startTime, appointment.endTime)}
                         </p>
                       </div>
-                      <Badge variant={appointment.isPaid ? "outline" : "secondary"}>
-                        {appointment.isPaid ? "Paid" : "Unpaid"}
-                      </Badge>
+                      <div className="flex items-center space-x-2">
+                        <Badge variant={appointment.isPaid ? "outline" : "secondary"}>
+                          {appointment.isPaid ? "Paid" : "Unpaid"}
+                        </Badge>
+                        {getStatusBadge(sessionStatus)}
+                      </div>
                     </div>
                   )
                 })}
@@ -164,7 +248,7 @@ const TrainerDashboard = () => {
                   appDate.getDate() === today.getDate() &&
                   appDate.getMonth() === today.getMonth() &&
                   appDate.getFullYear() === today.getFullYear() &&
-                  app.status !== "cancelled"
+                  (app.status === "scheduled" || isSessionCompleted(app))
                 )
               }).length === 0 && (
                 <div className="flex flex-col items-center justify-center h-24 space-y-2">
@@ -180,51 +264,52 @@ const TrainerDashboard = () => {
 
         <Card className="col-span-1">
           <CardHeader>
-            <CardTitle>Your Clients</CardTitle>
-            <CardDescription>Clients you're currently training</CardDescription>
+            <CardTitle>Your Trainees</CardTitle>
+            <CardDescription>Trainees you're currently training</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
               {appointments
-                .filter((app) => app.status !== "cancelled")
-                .map((app) => app.clientId)
-                .filter((clientId, index, self) => self.indexOf(clientId) === index)
-                .slice(0, 5)
-                .map((clientId) => {
-                  const client = clients.find((c) => c.id === clientId)
-                  if (!client) return null
-
+                .filter(app => app.status === "scheduled" || (app.status !== "cancelled" && app.status !== "declined" && new Date(`${app.date}T${app.startTime}`) < new Date()))
+                .map((app) => app.traineeId)
+                .filter((traineeId, index, self) => self.indexOf(traineeId) === index)
+                .map((traineeId) => {
+                  const trainee = trainees.find((t) => t.id === traineeId)
+                  if (!trainee) return null
                   return (
-                    <div key={client.id} className="flex items-center space-x-4 rounded-md border p-4">
+                    <div key={trainee.id} className="flex items-center space-x-4 rounded-md border p-4">
                       <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                        <User className="h-5 w-5 text-primary" />
+                        <Avatar className="h-10 w-10">
+                          <AvatarImage src={trainee.avatar} alt={trainee.name} />
+                          <AvatarFallback>{trainee.name.charAt(0)}</AvatarFallback>
+                        </Avatar>
                       </div>
-                      <div className="flex-1 space-y-1">
-                        <p className="text-sm font-medium leading-none">{client.name}</p>
-                        <p className="text-sm text-muted-foreground">Client</p>
+                      <div>
+                        <p className="text-sm font-medium leading-none">{trainee.name}</p>
+                        <p className="text-sm text-muted-foreground">Trainee</p>
                       </div>
-                      <Button size="sm" variant="ghost" onClick={() => navigate("/trainer/chat")}>
-                        Message
+                      <Button size="sm" variant="ghost" onClick={() => navigate(`/trainer/chat?traineeId=${trainee.id}`)}>
+                        <MessageSquare className="h-4 w-4 text-red-600" />
                       </Button>
                     </div>
                   )
                 })}
 
               {appointments
-                .filter((app) => app.status !== "cancelled")
-                .map((app) => app.clientId)
-                .filter((clientId, index, self) => self.indexOf(clientId) === index).length === 0 && (
-                <div className="flex flex-col items-center justify-center h-24 space-y-2">
-                  <p className="text-sm text-muted-foreground">No clients yet</p>
+                .filter(app => app.status === "scheduled" || (app.status !== "cancelled" && app.status !== "declined" && new Date(`${app.date}T${app.startTime}`) < new Date()))
+                .map((app) => app.traineeId)
+                .filter((traineeId, index, self) => self.indexOf(traineeId) === index).length === 0 && (
+                <div className="flex items-center justify-center h-24">
+                  <p className="text-sm text-muted-foreground">No active trainees</p>
                 </div>
               )}
 
               {appointments
-                .filter((app) => app.status !== "cancelled")
-                .map((app) => app.clientId)
-                .filter((clientId, index, self) => self.indexOf(clientId) === index).length > 5 && (
-                <Button variant="outline" className="w-full" onClick={() => navigate("/trainer/clients")}>
-                  View All Clients
+                .filter(app => app.status === "scheduled" || (app.status !== "cancelled" && app.status !== "declined" && new Date(`${app.date}T${app.startTime}`) < new Date()))
+                .map((app) => app.traineeId)
+                .filter((traineeId, index, self) => self.indexOf(traineeId) === index).length > 5 && (
+                <Button variant="outline" className="w-full" onClick={() => navigate("/trainor/trainees")}>
+                  View All Trainees
                 </Button>
               )}
             </div>
@@ -235,7 +320,7 @@ const TrainerDashboard = () => {
       <Card>
         <CardHeader>
           <CardTitle>Upcoming Sessions</CardTitle>
-          <CardDescription>Your scheduled sessions for the next 7 days</CardDescription>
+          <CardDescription>Your upcoming training sessions</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
@@ -244,28 +329,37 @@ const TrainerDashboard = () => {
                 const now = new Date()
                 const nextWeek = new Date()
                 nextWeek.setDate(nextWeek.getDate() + 7)
-                const appDate = new Date(`${app.date}T${app.time}`)
-                return appDate > now && appDate <= nextWeek && app.status !== "cancelled"
+                const appDate = new Date(`${app.date}T${app.startTime}`)
+                return appDate > now && 
+                       appDate <= nextWeek && 
+                       app.status === "scheduled"
               })
-              .sort((a, b) => new Date(`${a.date}T${a.time}`) - new Date(`${b.date}T${b.time}`))
+              .sort((a, b) => new Date(`${a.date}T${a.startTime}`) - new Date(`${b.date}T${b.startTime}`))
               .map((appointment) => {
-                const client = clients.find((c) => c.id === appointment.clientId)
+                const trainee = trainees.find((t) => t.id === appointment.traineeId)
                 return (
-                  <div key={appointment.id} className="flex items-center space-x-4 rounded-md border p-4">
-                    <div className="flex-1 space-y-1">
-                      <p className="text-sm font-medium leading-none">
-                        Session with {client?.name || "Unknown Client"}
-                      </p>
-                      <div className="flex items-center text-sm text-muted-foreground">
-                        <Calendar className="mr-1 h-4 w-4" />
-                        {format(new Date(appointment.date), "MMMM d, yyyy")}
-                        <Clock className="ml-2 mr-1 h-4 w-4" />
-                        {format(new Date(`2000-01-01T${appointment.time}`), "h:mm a")}
+                  <div key={appointment.id} className="flex flex-col space-y-2 rounded-md border p-4">
+                    <div className="flex justify-between items-start">
+                      <div className="space-y-1">
+                        <p className="font-medium">Session with {trainee?.name || "Unknown Trainee"}</p>
+                        <div className="flex items-center text-sm text-muted-foreground">
+                          <Calendar className="mr-1 h-4 w-4 text-red-600" />
+                          {format(new Date(appointment.date), "MMMM d, yyyy")}
+                        </div>
+                        <div className="flex items-center text-sm text-muted-foreground">
+                          <Clock className="mr-1 h-4 w-4 text-red-600" />
+                          {formatTimeRange(appointment.startTime, appointment.endTime)}
+                        </div>
+                        <div className="text-sm text-muted-foreground">
+                          Training: {getTrainingRegimeLabel(appointment.trainingRegime)}
+                        </div>
                       </div>
+                      <Badge
+                        variant={appointment.isPaid ? "outline" : "secondary"}
+                      >
+                        {appointment.isPaid ? "Paid" : "Unpaid"}
+                      </Badge>
                     </div>
-                    <Badge variant={appointment.isPaid ? "outline" : "secondary"}>
-                      {appointment.isPaid ? "Paid" : "Unpaid"}
-                    </Badge>
                   </div>
                 )
               })}
@@ -274,8 +368,10 @@ const TrainerDashboard = () => {
               const now = new Date()
               const nextWeek = new Date()
               nextWeek.setDate(nextWeek.getDate() + 7)
-              const appDate = new Date(`${app.date}T${app.time}`)
-              return appDate > now && appDate <= nextWeek && app.status !== "cancelled"
+              const appDate = new Date(`${app.date}T${app.startTime}`)
+              return appDate > now && 
+                     appDate <= nextWeek && 
+                     app.status === "scheduled"
             }).length === 0 && (
               <div className="flex flex-col items-center justify-center h-24 space-y-2">
                 <p className="text-sm text-muted-foreground">No upcoming sessions in the next 7 days</p>
@@ -291,4 +387,4 @@ const TrainerDashboard = () => {
   )
 }
 
-export default TrainerDashboard
+export default TrainorDashboard

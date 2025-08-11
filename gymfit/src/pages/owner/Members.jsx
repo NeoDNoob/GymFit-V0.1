@@ -29,9 +29,13 @@ import {
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { toast } from "sonner"
+import { useNavigate } from "react-router-dom"
+import { useIsMobile } from "../../hooks/use-mobile"
+import { TableHeader, TableRow, TableHead } from "@/components/ui/table"
 
 const OwnerMembers = () => {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const [users, setUsers] = useState([])
   const [filteredUsers, setFilteredUsers] = useState([])
   const [searchQuery, setSearchQuery] = useState("")
@@ -40,16 +44,23 @@ const OwnerMembers = () => {
   const [addUserDialog, setAddUserDialog] = useState(false)
   const [editUserDialog, setEditUserDialog] = useState(false)
   const [deleteUserDialog, setDeleteUserDialog] = useState(false)
+  const [viewUserDialog, setViewUserDialog] = useState(false)
   const [selectedUser, setSelectedUser] = useState(null)
   const [formData, setFormData] = useState({
     name: "",
     username: "",
     email: "",
     password: "",
-    role: "client",
-    membershipType: "standard",
-    membershipExpiry: "",
+    role: "trainee",
+    status: "active"
   })
+  const [editFormData, setEditFormData] = useState({
+    name: "",
+    email: "",
+    role: "trainee",
+    status: "active"
+  })
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     fetchUsers()
@@ -62,7 +73,7 @@ const OwnerMembers = () => {
   const fetchUsers = async () => {
     try {
       setLoading(true)
-      const response = await axios.get("http://localhost:3001/users?role=client")
+      const response = await axios.get("http://localhost:3001/users?role=trainee")
       setUsers(response.data)
     } catch (error) {
       console.error("Error fetching users:", error)
@@ -86,8 +97,10 @@ const OwnerMembers = () => {
       )
     }
 
-    // In a real app, we would filter by membership status
-    // For now, we'll just use all members since we don't have that field in our data
+    // Filter by membership status
+    if (membershipStatus !== "all") {
+      filtered = filtered.filter((user) => user.status === membershipStatus)
+    }
 
     setFilteredUsers(filtered)
   }
@@ -123,7 +136,8 @@ const OwnerMembers = () => {
 
       const response = await axios.post("http://localhost:3001/users", {
         ...formData,
-        role: "client",
+        role: "trainee",
+        status: "active",
         avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(formData.name)}&background=random`,
         createdAt: new Date().toISOString(),
       })
@@ -170,8 +184,7 @@ const OwnerMembers = () => {
         name: formData.name,
         username: formData.username,
         email: formData.email,
-        membershipType: formData.membershipType,
-        membershipExpiry: formData.membershipExpiry,
+        status: formData.status
       }
 
       // Only update password if it's provided
@@ -218,10 +231,14 @@ const OwnerMembers = () => {
       username: user.username,
       email: user.email,
       password: "", // Don't set the password
-      membershipType: user.membershipType || "standard",
-      membershipExpiry: user.membershipExpiry || "",
+      status: user.status,
     })
     setEditUserDialog(true)
+  }
+
+  const openViewDialog = (user) => {
+    setSelectedUser(user)
+    setViewUserDialog(true)
   }
 
   const openDeleteDialog = (user) => {
@@ -235,9 +252,8 @@ const OwnerMembers = () => {
       username: "",
       email: "",
       password: "",
-      role: "client",
-      membershipType: "standard",
-      membershipExpiry: "",
+      role: "trainee",
+      status: "active"
     })
     setSelectedUser(null)
   }
@@ -245,12 +261,12 @@ const OwnerMembers = () => {
   return (
     <div className="space-y-6">
       <div className="flex flex-col space-y-2">
-        <h2 className="text-3xl font-bold tracking-tight">Member Management</h2>
-        <p className="text-muted-foreground">Manage your gym members and their memberships.</p>
+        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Member Management</h2>
+        <p className="text-sm sm:text-base text-muted-foreground">Manage your gym members and their memberships.</p>
       </div>
 
-      <div className="flex flex-col sm:flex-row justify-between gap-4">
-        <div className="flex items-center gap-2 flex-1">
+      <div className={isMobile ? "flex flex-col gap-4" : "flex flex-col sm:flex-row justify-between gap-4"}>
+        <div className={isMobile ? "flex flex-col gap-4" : "flex items-center gap-2 flex-1"}>
           <div className="relative flex-1">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
@@ -262,256 +278,159 @@ const OwnerMembers = () => {
             />
           </div>
           <Select value={membershipStatus} onValueChange={setMembershipStatus}>
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger className={isMobile ? "w-full" : "w-[180px]"}>
               <SelectValue placeholder="Membership status" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Members</SelectItem>
               <SelectItem value="active">Active</SelectItem>
-              <SelectItem value="expired">Expired</SelectItem>
               <SelectItem value="pending">Pending</SelectItem>
             </SelectContent>
           </Select>
         </div>
-        <Button onClick={() => setAddUserDialog(true)}>
+        <Button onClick={() => setAddUserDialog(true)} className={isMobile ? "w-full" : undefined}>
           <UserPlus className="mr-2 h-4 w-4" />
           Add Member
         </Button>
       </div>
 
-      <Tabs defaultValue="all" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="all">All Members</TabsTrigger>
-          <TabsTrigger value="active">Active</TabsTrigger>
-          <TabsTrigger value="recent">Recent</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="all">
-          <Card>
-            <CardHeader>
-              <CardTitle>All Members</CardTitle>
-              <CardDescription>View and manage all gym members</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="rounded-md border">
-                <div className="grid grid-cols-12 p-4 font-medium border-b">
-                  <div className="col-span-3">Name</div>
-                  <div className="col-span-2">Username</div>
-                  <div className="col-span-3">Email</div>
-                  <div className="col-span-2">Joined</div>
-                  <div className="col-span-1">Status</div>
-                  <div className="col-span-1 text-right">Actions</div>
-                </div>
-                <div className="divide-y">
+      <Card>
+        <CardHeader>
+          <CardTitle>Members</CardTitle>
+          <CardDescription>View and manage all gym members</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="w-full overflow-x-auto">
+            {isMobile ? (
+              <div className="space-y-4">
+                {filteredUsers.length > 0 ? (
+                  filteredUsers.map((user) => (
+                    <div key={user.id} className="rounded-lg border p-4 space-y-3">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                          <User className="h-5 w-5 text-primary" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="font-medium truncate">{user.name}</p>
+                          <p className="text-sm text-muted-foreground truncate">{user.email}</p>
+                        </div>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={() => openViewDialog(user)}>
+                              <User className="mr-2 h-4 w-4" />
+                              View Details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => openDeleteDialog(user)}>
+                              <Trash className="mr-2 h-4 w-4" />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <Badge variant="outline" className={user.status === "active" ? "bg-green-500/10 text-green-500" : "bg-yellow-500/10 text-yellow-500"}>
+                          {user.status === "active" ? "Active" : "Pending"}
+                        </Badge>
+                        <span className="text-sm text-muted-foreground">
+                          Joined {format(new Date(user.createdAt), "MMM d, yyyy")}
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-center py-8 text-sm text-muted-foreground">
+                    No members found
+                  </div>
+                )}
+              </div>
+            ) : (
+              <table className="min-w-full table-auto">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Username</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead>Joined</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <tbody className="bg-white divide-y divide-gray-100">
                   {filteredUsers.length > 0 ? (
-                    filteredUsers.map((user) => (
-                      <div key={user.id} className="grid grid-cols-12 p-4 items-center">
-                        <div className="col-span-3 flex items-center space-x-3">
+                    filteredUsers.map((user, index) => (
+                      <tr  key={user.id}
+                            className={index % 2 === 0 ? "bg-white" : "bg-gray-50"}>
+                        <td className="px-4 py-4 whitespace-nowrap flex items-center gap-3 min-w-[120px]">
                           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
                             <User className="h-5 w-5 text-primary" />
                           </div>
-                          <div>
-                            <p className="font-medium">{user.name}</p>
+                          <div className="min-w-0">
+                            <p className="font-medium truncate">{user.name}</p>
                           </div>
-                        </div>
-                        <div className="col-span-2 text-sm">{user.username}</div>
-                        <div className="col-span-3 text-sm">{user.email}</div>
-                        <div className="col-span-2 text-sm text-muted-foreground">
-                          {format(new Date(user.createdAt), "MMM d, yyyy")}
-                        </div>
-                        <div className="col-span-1">
-                          <Badge variant="outline" className="bg-green-500/10 text-green-500">
-                            Active
-                          </Badge>
-                        </div>
-                        <div className="col-span-1 text-right">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon">
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem onClick={() => openEditDialog(user)}>
-                                <Edit className="mr-2 h-4 w-4" />
-                                Edit
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => openDeleteDialog(user)}>
-                                <Trash className="mr-2 h-4 w-4" />
-                                Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="flex items-center justify-center h-24">
-                      <p className="text-sm text-muted-foreground">No members found</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="active">
-          <Card>
-            <CardHeader>
-              <CardTitle>Active Members</CardTitle>
-              <CardDescription>Members with active memberships</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="rounded-md border">
-                <div className="grid grid-cols-12 p-4 font-medium border-b">
-                  <div className="col-span-3">Name</div>
-                  <div className="col-span-2">Username</div>
-                  <div className="col-span-3">Email</div>
-                  <div className="col-span-2">Membership</div>
-                  <div className="col-span-1">Expiry</div>
-                  <div className="col-span-1 text-right">Actions</div>
-                </div>
-                <div className="divide-y">
-                  {filteredUsers.length > 0 ? (
-                    filteredUsers.map((user) => (
-                      <div key={user.id} className="grid grid-cols-12 p-4 items-center">
-                        <div className="col-span-3 flex items-center space-x-3">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                            <User className="h-5 w-5 text-primary" />
-                          </div>
-                          <div>
-                            <p className="font-medium">{user.name}</p>
-                          </div>
-                        </div>
-                        <div className="col-span-2 text-sm">{user.username}</div>
-                        <div className="col-span-3 text-sm">{user.email}</div>
-                        <div className="col-span-2 text-sm">
-                          <Badge variant="outline" className="capitalize">
-                            {user.membershipType || "Standard"}
-                          </Badge>
-                        </div>
-                        <div className="col-span-1 text-sm text-muted-foreground">
-                          {user.membershipExpiry ? format(new Date(user.membershipExpiry), "MMM d, yyyy") : "N/A"}
-                        </div>
-                        <div className="col-span-1 text-right">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon">
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem onClick={() => openEditDialog(user)}>
-                                <Edit className="mr-2 h-4 w-4" />
-                                Edit
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => openDeleteDialog(user)}>
-                                <Trash className="mr-2 h-4 w-4" />
-                                Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="flex items-center justify-center h-24">
-                      <p className="text-sm text-muted-foreground">No active members found</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="recent">
-          <Card>
-            <CardHeader>
-              <CardTitle>Recent Members</CardTitle>
-              <CardDescription>Members who joined in the last 30 days</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="rounded-md border">
-                <div className="grid grid-cols-12 p-4 font-medium border-b">
-                  <div className="col-span-3">Name</div>
-                  <div className="col-span-2">Username</div>
-                  <div className="col-span-3">Email</div>
-                  <div className="col-span-2">Joined</div>
-                  <div className="col-span-1">Status</div>
-                  <div className="col-span-1 text-right">Actions</div>
-                </div>
-                <div className="divide-y">
-                  {filteredUsers.length > 0 ? (
-                    filteredUsers
-                      .filter((user) => {
-                        const thirtyDaysAgo = new Date()
-                        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
-                        return new Date(user.createdAt) >= thirtyDaysAgo
-                      })
-                      .map((user) => (
-                        <div key={user.id} className="grid grid-cols-12 p-4 items-center">
-                          <div className="col-span-3 flex items-center space-x-3">
-                            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                              <User className="h-5 w-5 text-primary" />
-                            </div>
-                            <div>
-                              <p className="font-medium">{user.name}</p>
-                            </div>
-                          </div>
-                          <div className="col-span-2 text-sm">{user.username}</div>
-                          <div className="col-span-3 text-sm">{user.email}</div>
-                          <div className="col-span-2 text-sm text-muted-foreground">
+                        </td>
+                        <td className="px-4 py-4 whitespace-nowrap min-w-[100px]">
+                          <span className="text-sm truncate">{user.username}</span>
+                        </td>
+                        <td className="px-4 py-4 whitespace-nowrap min-w-[160px]">
+                          <span className="text-sm truncate">{user.email}</span>
+                        </td>
+                        <td className="px-4 py-4 whitespace-nowrap min-w-[120px]">
+                          <span className="text-sm text-muted-foreground">
                             {format(new Date(user.createdAt), "MMM d, yyyy")}
-                          </div>
-                          <div className="col-span-1">
-                            <Badge variant="outline" className="bg-green-500/10 text-green-500">
-                              New
-                            </Badge>
-                          </div>
-                          <div className="col-span-1 text-right">
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon">
-                                  <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem onClick={() => openEditDialog(user)}>
-                                  <Edit className="mr-2 h-4 w-4" />
-                                  Edit
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => openDeleteDialog(user)}>
-                                  <Trash className="mr-2 h-4 w-4" />
-                                  Delete
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </div>
-                        </div>
-                      ))
+                          </span>
+                        </td>
+                        <td className="px-4 py-4 whitespace-nowrap min-w-[80px]">
+                          <Badge variant="outline" className={user.status === "active" ? "bg-green-500/10 text-green-500" : "bg-yellow-500/10 text-yellow-500"}>
+                            {user.status === "active" ? "Active" : "Pending"}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-4 whitespace-nowrap min-w-[80px] text-right">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon">
+                                <MoreHorizontal className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem onClick={() => openViewDialog(user)}>
+                                <User className="mr-2 h-4 w-4" />
+                                View Details
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => openDeleteDialog(user)}>
+                                <Trash className="mr-2 h-4 w-4" />
+                                Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </td>
+                      </tr>
+                    ))
                   ) : (
-                    <div className="flex items-center justify-center h-24">
-                      <p className="text-sm text-muted-foreground">No recent members found</p>
-                    </div>
+                    <tr>
+                      <td colSpan={6} className="px-4 py-8 text-center text-sm text-muted-foreground">
+                        No members found
+                      </td>
+                    </tr>
                   )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+                </tbody>
+              </table>
+            )}
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Add Member Dialog */}
       <Dialog open={addUserDialog} onOpenChange={setAddUserDialog}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className={isMobile ? "w-[95vw] max-w-[95vw] p-4" : "sm:max-w-[500px]"}>
           <DialogHeader>
             <DialogTitle>Add New Member</DialogTitle>
             <DialogDescription>Create a new member account in the system.</DialogDescription>
@@ -539,37 +458,24 @@ const OwnerMembers = () => {
                 onChange={handleInputChange}
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="grid gap-2">
-                <Label htmlFor="membershipType">Membership Type</Label>
-                <Select value={formData.membershipType} onValueChange={handleMembershipTypeChange}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select membership type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="standard">Standard</SelectItem>
-                    <SelectItem value="premium">Premium</SelectItem>
-                    <SelectItem value="vip">VIP</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="membershipExpiry">Expiry Date</Label>
-                <Input
-                  id="membershipExpiry"
-                  name="membershipExpiry"
-                  type="date"
-                  value={formData.membershipExpiry}
-                  onChange={handleInputChange}
-                />
-              </div>
+            <div className="grid gap-2">
+              <Label htmlFor="status">Status</Label>
+              <Select value={formData.status} onValueChange={(value) => setFormData({ ...formData, status: value })}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="pending">Pending</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setAddUserDialog(false)}>
+          <DialogFooter className={isMobile ? "flex-col gap-2" : ""}>
+            <Button variant="outline" onClick={() => setAddUserDialog(false)} className={isMobile ? "w-full" : ""}>
               Cancel
             </Button>
-            <Button onClick={handleAddUser} disabled={loading}>
+            <Button onClick={handleAddUser} disabled={loading} className={isMobile ? "w-full" : ""}>
               {loading ? "Adding..." : "Add Member"}
             </Button>
           </DialogFooter>
@@ -578,7 +484,7 @@ const OwnerMembers = () => {
 
       {/* Edit Member Dialog */}
       <Dialog open={editUserDialog} onOpenChange={setEditUserDialog}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className={isMobile ? "w-[95vw] max-w-[95vw] p-4" : "sm:max-w-[500px]"}>
           <DialogHeader>
             <DialogTitle>Edit Member</DialogTitle>
             <DialogDescription>Update member information.</DialogDescription>
@@ -606,38 +512,111 @@ const OwnerMembers = () => {
                 onChange={handleInputChange}
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="grid gap-2">
-                <Label htmlFor="membershipType">Membership Type</Label>
-                <Select value={formData.membershipType} onValueChange={handleMembershipTypeChange}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select membership type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="standard">Standard</SelectItem>
-                    <SelectItem value="premium">Premium</SelectItem>
-                    <SelectItem value="vip">VIP</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="membershipExpiry">Expiry Date</Label>
-                <Input
-                  id="membershipExpiry"
-                  name="membershipExpiry"
-                  type="date"
-                  value={formData.membershipExpiry}
-                  onChange={handleInputChange}
-                />
-              </div>
+            <div className="grid gap-2">
+              <Label htmlFor="status">Status</Label>
+              <Select value={formData.status} onValueChange={(value) => setFormData({ ...formData, status: value })}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="pending">Pending</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditUserDialog(false)}>
+          <DialogFooter className={isMobile ? "flex-col gap-2" : ""}>
+            <Button variant="outline" onClick={() => setEditUserDialog(false)} className={isMobile ? "w-full" : ""}>
               Cancel
             </Button>
-            <Button onClick={handleEditUser} disabled={loading}>
+            <Button onClick={handleEditUser} disabled={loading} className={isMobile ? "w-full" : ""}>
               {loading ? "Updating..." : "Update Member"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* View Member Dialog */}
+      <Dialog open={viewUserDialog} onOpenChange={setViewUserDialog}>
+        <DialogContent className={isMobile ? "w-[95vw] max-w-[95vw] p-4" : "sm:max-w-[600px]"}>
+          <DialogHeader>
+            <DialogTitle>Member Details</DialogTitle>
+            <DialogDescription>View member information</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-6 py-4">
+            {selectedUser && (
+              <>
+                <div className="flex items-center space-x-4">
+                  <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
+                    <User className="h-8 w-8 text-primary" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold">{selectedUser.name}</h3>
+                    <p className="text-sm text-muted-foreground">{selectedUser.email}</p>
+                  </div>
+                </div>
+
+                <div className="grid gap-4">
+                  <div className="grid gap-2">
+                    <h4 className="text-sm font-medium text-muted-foreground">Account Information</h4>
+                    <div className="grid gap-2 rounded-lg border p-4">
+                      <div className="flex justify-between">
+                        <span className="text-sm font-medium">Username</span>
+                        <span className="text-sm">{selectedUser.username}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-sm font-medium">Status</span>
+                        <Badge variant="outline" className={selectedUser.status === "active" ? "bg-green-500/10 text-green-500" : "bg-yellow-500/10 text-yellow-500"}>
+                          {selectedUser.status === "active" ? "Active" : "Pending"}
+                        </Badge>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-sm font-medium">Role</span>
+                        <span className="text-sm capitalize">{selectedUser.role}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid gap-2">
+                    <h4 className="text-sm font-medium text-muted-foreground">Membership Details</h4>
+                    <div className="grid gap-2 rounded-lg border p-4">
+                      <div className="flex justify-between">
+                        <span className="text-sm font-medium">Member Since</span>
+                        <span className="text-sm text-muted-foreground">
+                          {format(new Date(selectedUser.createdAt), "MMM d, yyyy")}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-sm font-medium">Last Updated</span>
+                        <span className="text-sm text-muted-foreground">
+                          {format(new Date(selectedUser.updatedAt || selectedUser.createdAt), "MMM d, yyyy")}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid gap-2">
+                    <h4 className="text-sm font-medium text-muted-foreground">Contact Information</h4>
+                    <div className="grid gap-2 rounded-lg border p-4">
+                      <div className="flex justify-between">
+                        <span className="text-sm font-medium">Email</span>
+                        <span className="text-sm">{selectedUser.email}</span>
+                      </div>
+                      {selectedUser.phone && (
+                        <div className="flex justify-between">
+                          <span className="text-sm font-medium">Phone</span>
+                          <span className="text-sm">{selectedUser.phone}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setViewUserDialog(false)} className={isMobile ? "w-full" : ""}>
+              Close
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -645,7 +624,7 @@ const OwnerMembers = () => {
 
       {/* Delete Member Dialog */}
       <Dialog open={deleteUserDialog} onOpenChange={setDeleteUserDialog}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className={isMobile ? "w-[95vw] max-w-[95vw] p-4" : "sm:max-w-[425px]"}>
           <DialogHeader>
             <DialogTitle>Delete Member</DialogTitle>
             <DialogDescription>
@@ -665,11 +644,11 @@ const OwnerMembers = () => {
               </div>
             )}
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteUserDialog(false)}>
+          <DialogFooter className={isMobile ? "flex-col gap-2" : ""}>
+            <Button variant="outline" onClick={() => setDeleteUserDialog(false)} className={isMobile ? "w-full" : ""}>
               Cancel
             </Button>
-            <Button variant="destructive" onClick={handleDeleteUser} disabled={loading}>
+            <Button variant="destructive" onClick={handleDeleteUser} disabled={loading} className={isMobile ? "w-full" : ""}>
               {loading ? "Deleting..." : "Delete Member"}
             </Button>
           </DialogFooter>
@@ -680,3 +659,4 @@ const OwnerMembers = () => {
 }
 
 export default OwnerMembers
+

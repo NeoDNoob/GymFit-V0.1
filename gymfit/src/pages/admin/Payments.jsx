@@ -1,4 +1,4 @@
-"use client"
+"use trainee"
 
 import { useState, useEffect } from "react"
 import { useAuth } from "../../contexts/AuthContext"
@@ -28,6 +28,8 @@ import {
 } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { toast } from "sonner"
+import { Table, TableHeader, TableRow, TableHead, TableCell, TableBody } from "@/components/ui/table"
+import { Label } from "@/components/ui/label"
 
 const AdminPayments = () => {
   const { user } = useAuth()
@@ -39,14 +41,16 @@ const AdminPayments = () => {
   const [loading, setLoading] = useState(true)
   const [markAsPaidDialog, setMarkAsPaidDialog] = useState(false)
   const [selectedAppointment, setSelectedAppointment] = useState(null)
-  const [clients, setClients] = useState([])
-  const [trainers, setTrainers] = useState([])
+  const [trainees, settrainees] = useState([])
+  const [trainors, settrainors] = useState([])
   const [stats, setStats] = useState({
     totalRevenue: 0,
     paidSessions: 0,
     unpaidSessions: 0,
     totalSessions: 0,
   })
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState("cash")
+  const [amount, setAmount] = useState("")
 
   useEffect(() => {
     fetchAppointments()
@@ -61,7 +65,32 @@ const AdminPayments = () => {
     try {
       setLoading(true)
       const response = await axios.get("http://localhost:3001/appointments")
-      setAppointments(response.data)
+      console.log('Fetched appointments:', response.data)
+      
+      // Map and validate appointments
+      const validatedAppointments = response.data.map(appointment => {
+        // Handle both old and new property names
+        const traineeId = appointment.traineeId || appointment.clientId
+        const trainorId = appointment.trainorId || appointment.trainerId
+        
+        return {
+          ...appointment,
+          traineeId,
+          trainorId,
+          // Ensure we're using the new property names consistently
+          clientId: undefined,
+          trainerId: undefined
+        }
+      }).filter(appointment => {
+        const isValid = appointment && appointment.traineeId && appointment.trainorId
+        if (!isValid) {
+          console.warn('Invalid appointment data:', appointment)
+        }
+        return isValid
+      })
+
+      console.log('Validated appointments:', validatedAppointments)
+      setAppointments(validatedAppointments)
     } catch (error) {
       console.error("Error fetching appointments:", error)
       toast.error("Failed to load appointments")
@@ -72,10 +101,10 @@ const AdminPayments = () => {
 
   const fetchUsers = async () => {
     try {
-      const clientsResponse = await axios.get("http://localhost:3001/users?role=client")
-      const trainersResponse = await axios.get("http://localhost:3001/users?role=trainer")
-      setClients(clientsResponse.data)
-      setTrainers(trainersResponse.data)
+      const traineesResponse = await axios.get("http://localhost:3001/users?role=trainee")
+      const trainorsResponse = await axios.get("http://localhost:3001/users?role=trainor")
+      settrainees(traineesResponse.data)
+      settrainors(trainorsResponse.data)
     } catch (error) {
       console.error("Error fetching users:", error)
     }
@@ -83,6 +112,9 @@ const AdminPayments = () => {
 
   const filterAppointments = () => {
     let filtered = [...appointments]
+
+    // Filter out cancelled and declined sessions
+    filtered = filtered.filter((app) => app.status !== "cancelled" && app.status !== "declined")
 
     // Filter by payment status
     if (paymentStatus === "paid") {
@@ -116,11 +148,11 @@ const AdminPayments = () => {
     if (searchQuery) {
       const query = searchQuery.toLowerCase()
       filtered = filtered.filter((app) => {
-        const client = clients.find((c) => c.id === app.clientId)
-        const trainer = trainers.find((t) => t.id === app.trainerId)
+        const trainee = trainees.find((c) => c.id === app.traineeId)
+        const trainor = trainors.find((t) => t.id === app.trainorId)
         return (
-          (client && client.name.toLowerCase().includes(query)) ||
-          (trainer && trainer.name.toLowerCase().includes(query)) ||
+          (trainee && trainee.name.toLowerCase().includes(query)) ||
+          (trainor && trainor.name.toLowerCase().includes(query)) ||
           app.date.includes(query)
         )
       })
@@ -131,7 +163,7 @@ const AdminPayments = () => {
     // Calculate stats
     const paidSessions = filtered.filter((app) => app.isPaid).length
     const unpaidSessions = filtered.filter((app) => !app.isPaid).length
-    const totalRevenue = paidSessions * 50 // Assuming $50 per session
+    const totalRevenue = paidSessions * 50 // Assuming ₱50 per session
 
     setStats({
       totalRevenue,
@@ -150,6 +182,8 @@ const AdminPayments = () => {
       const response = await axios.patch(`http://localhost:3001/appointments/${selectedAppointment.id}`, {
         isPaid: true,
         paidAt: new Date().toISOString(),
+        paymentMethod: selectedPaymentMethod,
+        amount: amount,
       })
 
       setAppointments(appointments.map((app) => (app.id === selectedAppointment.id ? response.data : app)))
@@ -170,14 +204,19 @@ const AdminPayments = () => {
     setMarkAsPaidDialog(true)
   }
 
-  const getClientName = (clientId) => {
-    const client = clients.find((c) => c.id === clientId)
-    return client ? client.name : "Unknown Client"
+  const gettraineeName = (traineeId) => {
+    const trainee = trainees.find((c) => c.id === traineeId)
+    return trainee ? trainee.name : "Unknown trainee"
   }
 
-  const getTrainerName = (trainerId) => {
-    const trainer = trainers.find((t) => t.id === trainerId)
-    return trainer ? trainer.name : "Unknown Trainer"
+  const gettrainorName = (trainorId) => {
+    const trainor = trainors.find((t) => t.id === trainorId)
+    return trainor ? trainor.name : "Unknown trainor"
+  }
+
+  const handlePaymentMethodChange = (appointmentId, value) => {
+    // Implement the logic to change the payment method for the selected appointment
+    console.log(`Changing payment method for appointment ${appointmentId} to ${value}`)
   }
 
   return (
@@ -194,7 +233,7 @@ const AdminPayments = () => {
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">${stats.totalRevenue.toLocaleString()}</div>
+            <div className="text-2xl font-bold">₱{stats.totalRevenue.toLocaleString()}</div>
             <p className="text-xs text-muted-foreground">From {stats.paidSessions} paid sessions</p>
           </CardContent>
         </Card>
@@ -243,7 +282,7 @@ const AdminPayments = () => {
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               type="search"
-              placeholder="Search by client or trainer..."
+              placeholder="Search by trainee or trainor..."
               className="pl-8"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -277,87 +316,76 @@ const AdminPayments = () => {
         </Button>
       </div>
 
-      <Tabs defaultValue="all" className="space-y-4">
+      <Tabs defaultValue="unpaid" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="all">All Payments</TabsTrigger>
-          <TabsTrigger value="paid">Paid</TabsTrigger>
-          <TabsTrigger value="unpaid">Unpaid</TabsTrigger>
+          <TabsTrigger value="unpaid">Unpaid Sessions</TabsTrigger>
+          <TabsTrigger value="paid">Paid Sessions</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="all">
+        <TabsContent value="unpaid">
           <Card>
             <CardHeader>
-              <CardTitle>All Sessions</CardTitle>
-              <CardDescription>View all sessions and their payment status</CardDescription>
+              <CardTitle>Unpaid Sessions</CardTitle>
+              <CardDescription>View all unpaid sessions</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="rounded-md border">
-                <div className="grid grid-cols-12 p-4 font-medium border-b">
-                  <div className="col-span-3">Client</div>
-                  <div className="col-span-3">Trainer</div>
-                  <div className="col-span-2">Date & Time</div>
-                  <div className="col-span-2">Amount</div>
-                  <div className="col-span-1">Status</div>
-                  <div className="col-span-1 text-right">Actions</div>
-                </div>
-                <div className="divide-y">
-                  {filteredAppointments.length > 0 ? (
-                    filteredAppointments.map((appointment) => (
-                      <div key={appointment.id} className="grid grid-cols-12 p-4 items-center">
-                        <div className="col-span-3 text-sm font-medium">{getClientName(appointment.clientId)}</div>
-                        <div className="col-span-3 text-sm">{getTrainerName(appointment.trainerId)}</div>
-                        <div className="col-span-2 text-sm">
-                          {format(new Date(appointment.date), "MMM d, yyyy")}
-                          <br />
-                          {format(new Date(`2000-01-01T${appointment.time}`), "h:mm a")}
-                        </div>
-                        <div className="col-span-2 text-sm font-medium">$50.00</div>
-                        <div className="col-span-1">
-                          {appointment.isPaid ? (
-                            <Badge variant="outline" className="bg-green-500/10 text-green-500">
-                              Paid
-                            </Badge>
-                          ) : (
-                            <Badge variant="outline" className="bg-yellow-500/10 text-yellow-500">
-                              Unpaid
-                            </Badge>
-                          )}
-                        </div>
-                        <div className="col-span-1 text-right">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon">
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                              <DropdownMenuSeparator />
-                              {!appointment.isPaid && (
-                                <DropdownMenuItem onClick={() => openMarkAsPaidDialog(appointment)}>
-                                  <Check className="mr-2 h-4 w-4" />
-                                  Mark as Paid
-                                </DropdownMenuItem>
-                              )}
-                              <DropdownMenuItem>
-                                <CreditCard className="mr-2 h-4 w-4" />
-                                View Details
-                              </DropdownMenuItem>
-                              <DropdownMenuItem>
-                                <Download className="mr-2 h-4 w-4" />
-                                Download Receipt
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="flex items-center justify-center h-24">
-                      <p className="text-sm text-muted-foreground">No sessions found</p>
-                    </div>
-                  )}
-                </div>
+              <div className="table-container">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Trainee</TableHead>
+                      <TableHead>Trainer</TableHead>
+                      <TableHead>Date & Time</TableHead>
+                      <TableHead>Amount</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredAppointments.filter((app) => !app.isPaid).length > 0 ? (
+                      filteredAppointments
+                        .filter((app) => !app.isPaid)
+                        .map((appointment) => (
+                          <TableRow key={appointment.id}>
+                            <TableCell>{gettraineeName(appointment.traineeId)}</TableCell>
+                            <TableCell>{gettrainorName(appointment.trainorId)}</TableCell>
+                            <TableCell>
+                              {format(new Date(appointment.date), "MMM d, yyyy")}<br />
+                              {format(new Date(`2000-01-01T${appointment.time}`), "h:mm a")}
+                            </TableCell>
+                            <TableCell>₱{Number(appointment.amount || 50).toFixed(2)}</TableCell>
+                            <TableCell>
+                              <Badge variant="outline" className="bg-yellow-500/10 text-yellow-500">
+                                Unpaid
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <button type="button" className="h-8 w-8 p-0 flex items-center justify-center rounded-md hover:bg-accent transition-colors">
+                                    <MoreHorizontal className="h-4 w-4" />
+                                  </button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                  <DropdownMenuItem onClick={() => openMarkAsPaidDialog(appointment)}>
+                                    <Check className="mr-2 h-4 w-4" />
+                                    Mark as Paid
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                    ) : (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center text-sm text-muted-foreground py-8">
+                          No unpaid sessions found
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
               </div>
             </CardContent>
           </Card>
@@ -370,97 +398,48 @@ const AdminPayments = () => {
               <CardDescription>View all paid sessions</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="rounded-md border">
-                <div className="grid grid-cols-12 p-4 font-medium border-b">
-                  <div className="col-span-3">Client</div>
-                  <div className="col-span-3">Trainer</div>
-                  <div className="col-span-2">Date & Time</div>
-                  <div className="col-span-2">Amount</div>
-                  <div className="col-span-2">Payment Date</div>
-                </div>
-                <div className="divide-y">
-                  {filteredAppointments.filter((app) => app.isPaid).length > 0 ? (
-                    filteredAppointments
-                      .filter((app) => app.isPaid)
-                      .map((appointment) => (
-                        <div key={appointment.id} className="grid grid-cols-12 p-4 items-center">
-                          <div className="col-span-3 text-sm font-medium">{getClientName(appointment.clientId)}</div>
-                          <div className="col-span-3 text-sm">{getTrainerName(appointment.trainerId)}</div>
-                          <div className="col-span-2 text-sm">
-                            {format(new Date(appointment.date), "MMM d, yyyy")}
-                            <br />
-                            {format(new Date(`2000-01-01T${appointment.time}`), "h:mm a")}
-                          </div>
-                          <div className="col-span-2 text-sm font-medium">$50.00</div>
-                          <div className="col-span-2 text-sm">
-                            {appointment.paidAt ? format(new Date(appointment.paidAt), "MMM d, yyyy") : "N/A"}
-                          </div>
-                        </div>
-                      ))
-                  ) : (
-                    <div className="flex items-center justify-center h-24">
-                      <p className="text-sm text-muted-foreground">No paid sessions found</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="unpaid">
-          <Card>
-            <CardHeader>
-              <CardTitle>Unpaid Sessions</CardTitle>
-              <CardDescription>View all unpaid sessions</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="rounded-md border">
-                <div className="grid grid-cols-12 p-4 font-medium border-b">
-                  <div className="col-span-3">Client</div>
-                  <div className="col-span-3">Trainer</div>
-                  <div className="col-span-2">Date & Time</div>
-                  <div className="col-span-2">Amount</div>
-                  <div className="col-span-1">Status</div>
-                  <div className="col-span-1 text-right">Actions</div>
-                </div>
-                <div className="divide-y">
-                  {filteredAppointments.filter((app) => !app.isPaid).length > 0 ? (
-                    filteredAppointments
-                      .filter((app) => !app.isPaid)
-                      .map((appointment) => (
-                        <div key={appointment.id} className="grid grid-cols-12 p-4 items-center">
-                          <div className="col-span-3 text-sm font-medium">{getClientName(appointment.clientId)}</div>
-                          <div className="col-span-3 text-sm">{getTrainerName(appointment.trainerId)}</div>
-                          <div className="col-span-2 text-sm">
-                            {format(new Date(appointment.date), "MMM d, yyyy")}
-                            <br />
-                            {format(new Date(`2000-01-01T${appointment.time}`), "h:mm a")}
-                          </div>
-                          <div className="col-span-2 text-sm font-medium">$50.00</div>
-                          <div className="col-span-1">
-                            <Badge variant="outline" className="bg-yellow-500/10 text-yellow-500">
-                              Unpaid
-                            </Badge>
-                          </div>
-                          <div className="col-span-1 text-right">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-8 w-8 p-0"
-                              onClick={() => openMarkAsPaidDialog(appointment)}
-                            >
-                              <Check className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </div>
-                      ))
-                  ) : (
-                    <div className="flex items-center justify-center h-24">
-                      <p className="text-sm text-muted-foreground">No unpaid sessions found</p>
-                    </div>
-                  )}
-                </div>
+              <div className="table-container">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Trainee</TableHead>
+                      <TableHead>Trainer</TableHead>
+                      <TableHead>Date & Time</TableHead>
+                      <TableHead>Amount</TableHead>
+                      <TableHead>Payment Method</TableHead>
+                      <TableHead>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredAppointments.filter((app) => app.isPaid).length > 0 ? (
+                      filteredAppointments
+                        .filter((app) => app.isPaid)
+                        .map((appointment) => (
+                          <TableRow key={appointment.id}>
+                            <TableCell>{gettraineeName(appointment.traineeId)}</TableCell>
+                            <TableCell>{gettrainorName(appointment.trainorId)}</TableCell>
+                            <TableCell>
+                              {format(new Date(appointment.date), "MMM d, yyyy")}<br />
+                              {format(new Date(`2000-01-01T${appointment.time}`), "h:mm a")}
+                            </TableCell>
+                            <TableCell>₱{Number(appointment.amount || 50).toFixed(2)}</TableCell>
+                            <TableCell className="text-sm capitalize">{appointment.paymentMethod || "Cash"}</TableCell>
+                            <TableCell>
+                              <Badge variant="outline" className="bg-green-500/10 text-green-500">
+                                Paid
+                              </Badge>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                    ) : (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center text-sm text-muted-foreground py-8">
+                          No paid sessions found
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
               </div>
             </CardContent>
           </Card>
@@ -479,12 +458,12 @@ const AdminPayments = () => {
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <p className="text-sm font-medium">Client</p>
-                    <p className="text-sm">{getClientName(selectedAppointment.clientId)}</p>
+                    <p className="text-sm font-medium">trainee</p>
+                    <p className="text-sm">{gettraineeName(selectedAppointment.traineeId)}</p>
                   </div>
                   <div>
-                    <p className="text-sm font-medium">Trainer</p>
-                    <p className="text-sm">{getTrainerName(selectedAppointment.trainerId)}</p>
+                    <p className="text-sm font-medium">trainor</p>
+                    <p className="text-sm">{gettrainorName(selectedAppointment.trainorId)}</p>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
@@ -499,7 +478,33 @@ const AdminPayments = () => {
                 </div>
                 <div>
                   <p className="text-sm font-medium">Amount</p>
-                  <p className="text-lg font-bold">$50.00</p>
+                  <p className="text-lg font-bold">₱50.00</p>
+                </div>
+                <div>
+                  <Label htmlFor="paymentMethod">Payment Method</Label>
+                  <Select
+                    value={selectedPaymentMethod}
+                    onValueChange={setSelectedPaymentMethod}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select payment method" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="cash">Cash</SelectItem>
+                      <SelectItem value="gcash">GCash</SelectItem>
+                      <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="amount">Amount</Label>
+                  <Input
+                    id="amount"
+                    type="number"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    placeholder="Enter amount"
+                  />
                 </div>
               </div>
             )}

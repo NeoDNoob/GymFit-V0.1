@@ -68,109 +68,87 @@ export const InventoryProvider = ({ children }) => {
 
   const addEquipment = async (equipmentData) => {
     try {
-      setLoading(true)
-
       const response = await axios.post("http://localhost:3001/equipment", {
         ...equipmentData,
-        status: equipmentData.status || "available",
         addedBy: user.id,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
+        maintenanceLogs: [],
+        lastMaintenance: null,
       })
-
-      // Update local state immediately
-      setEquipment([...equipment, response.data])
+      setEquipment((prev) => [...prev, response.data])
       toast.success("Equipment added successfully")
       return true
     } catch (error) {
       console.error("Error adding equipment:", error)
       toast.error("Failed to add equipment")
       return false
-    } finally {
-      setLoading(false)
     }
   }
 
   const updateEquipment = async (id, equipmentData) => {
     try {
-      setLoading(true)
-
       const response = await axios.patch(`http://localhost:3001/equipment/${id}`, {
         ...equipmentData,
         updatedAt: new Date().toISOString(),
       })
-
-      // Update local state immediately
-      setEquipment(equipment.map((item) => (item.id === id ? response.data : item)))
-
+      setEquipment((prev) => prev.map((eq) => (eq.id === id ? response.data : eq)))
       toast.success("Equipment updated successfully")
       return true
     } catch (error) {
       console.error("Error updating equipment:", error)
       toast.error("Failed to update equipment")
       return false
-    } finally {
-      setLoading(false)
     }
   }
 
   const deleteEquipment = async (id) => {
     try {
-      setLoading(true)
-
       await axios.delete(`http://localhost:3001/equipment/${id}`)
-
-      // Update local state immediately
-      setEquipment(equipment.filter((item) => item.id !== id))
+      setEquipment((prev) => prev.filter((eq) => eq.id !== id))
       toast.success("Equipment deleted successfully")
       return true
     } catch (error) {
       console.error("Error deleting equipment:", error)
       toast.error("Failed to delete equipment")
       return false
-    } finally {
-      setLoading(false)
     }
   }
 
-  const addMaintenanceLog = async (equipmentId, logData) => {
+  const addMaintenanceLog = async (equipmentId, maintenanceData) => {
     try {
-      setLoading(true)
+      // First get the current equipment data from the server
+      const response = await axios.get(`http://localhost:3001/equipment/${equipmentId}`)
+      const equipment = response.data
 
-      // Get current equipment
-      const equipmentResponse = await axios.get(`http://localhost:3001/equipment/${equipmentId}`)
-      const currentEquipment = equipmentResponse.data
+      if (!equipment) {
+        toast.error("Equipment not found")
+        return false
+      }
 
-      // Create or update maintenance logs array
-      const maintenanceLogs = currentEquipment.maintenanceLogs || []
-
-      const newLog = {
+      const newMaintenanceLog = {
         id: Date.now().toString(),
-        ...logData,
-        loggedBy: user.id,
+        description: maintenanceData.description,
+        performedBy: user.id,
         timestamp: new Date().toISOString(),
       }
 
-      maintenanceLogs.push(newLog)
-
-      // Update equipment with new logs
-      const response = await axios.patch(`http://localhost:3001/equipment/${equipmentId}`, {
-        maintenanceLogs,
-        status: logData.changesStatus ? logData.newStatus : currentEquipment.status,
+      const updatedEquipment = {
+        ...equipment,
+        status: maintenanceData.changesStatus ? maintenanceData.newStatus : equipment.status,
+        lastMaintenance: new Date().toISOString(),
+        maintenanceLogs: [...(equipment.maintenanceLogs || []), newMaintenanceLog],
         updatedAt: new Date().toISOString(),
-      })
+      }
 
-      // Update local state immediately
-      setEquipment(equipment.map((item) => (item.id === equipmentId ? response.data : item)))
-
+      const updateResponse = await axios.patch(`http://localhost:3001/equipment/${equipmentId}`, updatedEquipment)
+      setEquipment((prev) => prev.map((eq) => (eq.id === equipmentId ? updateResponse.data : eq)))
       toast.success("Maintenance log added successfully")
       return true
     } catch (error) {
       console.error("Error adding maintenance log:", error)
       toast.error("Failed to add maintenance log")
       return false
-    } finally {
-      setLoading(false)
     }
   }
 

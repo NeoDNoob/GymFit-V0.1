@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import { useAuth } from "../../contexts/AuthContext"
 import { useInventory } from "../../contexts/InventoryContext"
 import { format } from "date-fns"
-import { AlertTriangle, Check, Dumbbell, Edit, MoreHorizontal, Plus, Search, Trash, WrenchIcon } from "lucide-react"
+import { AlertTriangle, Check, Dumbbell, Edit, MoreHorizontal, Plus, Search, Trash, WrenchIcon, Eye } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -31,6 +31,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea"
 import axios from "axios"
 import { toast } from "sonner"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { useIsMobile } from "../../hooks/use-mobile"
 
 const OwnerInventory = () => {
   const {} = useAuth()
@@ -55,6 +64,7 @@ const OwnerInventory = () => {
   const [deleteEquipmentDialog, setDeleteEquipmentDialog] = useState(false)
   const [maintenanceDialog, setMaintenanceDialog] = useState(false)
   const [addCategoryDialog, setAddCategoryDialog] = useState(false)
+  const [viewEquipmentDialog, setViewEquipmentDialog] = useState(false)
   const [selectedEquipment, setSelectedEquipment] = useState(null)
   const [formData, setFormData] = useState({
     name: "",
@@ -76,6 +86,8 @@ const OwnerInventory = () => {
     name: "",
     description: "",
   })
+
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     fetchEquipment()
@@ -207,6 +219,11 @@ const OwnerInventory = () => {
     }
   }
 
+  const openViewDialog = (equipment) => {
+    setSelectedEquipment(equipment)
+    setViewEquipmentDialog(true)
+  }
+
   const openEditDialog = (equipment) => {
     setSelectedEquipment(equipment)
     setFormData({
@@ -253,28 +270,28 @@ const OwnerInventory = () => {
       case "available":
         return (
           <Badge variant="outline" className="bg-green-500/10 text-green-500">
-            <Check className="mr-1 h-3 w-3" />
+            <Check className="mr-1 h-3 w-3 text-red-600" />
             Available
           </Badge>
         )
       case "maintenance":
         return (
           <Badge variant="outline" className="bg-yellow-500/10 text-yellow-500">
-            <WrenchIcon className="mr-1 h-3 w-3" />
+            <WrenchIcon className="mr-1 h-3 w-3 text-red-600" />
             Maintenance
           </Badge>
         )
       case "out_of_order":
         return (
           <Badge variant="outline" className="bg-red-500/10 text-red-500">
-            <AlertTriangle className="mr-1 h-3 w-3" />
+            <AlertTriangle className="mr-1 h-3 w-3 text-red-600" />
             Out of Order
           </Badge>
         )
       default:
         return (
           <Badge variant="outline">
-            <Check className="mr-1 h-3 w-3" />
+            <Check className="mr-1 h-3 w-3 text-red-600" />
             {status}
           </Badge>
         )
@@ -344,20 +361,21 @@ const OwnerInventory = () => {
         </Card>
       </div>
 
-      <div className="flex flex-col sm:flex-row justify-between gap-4">
-        <div className="flex items-center gap-2 flex-1">
-          <div className="relative flex-1">
+      <div className={isMobile ? "flex flex-col gap-2" : "flex flex-col sm:flex-row justify-between gap-4"}>
+        <div className={isMobile ? "flex flex-col gap-2 w-full" : "flex items-center gap-2 flex-1"}>
+          <div className="relative w-full">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               type="search"
               placeholder="Search equipment..."
-              className="pl-8"
+              className={isMobile ? "pl-8 w-full text-sm h-9" : "pl-8 text-sm h-9"}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
           </div>
+          <div className={isMobile ? "flex gap-2 w-full" : "flex gap-2"}>
           <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-            <SelectTrigger className="w-[180px]">
+              <SelectTrigger className={isMobile ? "w-full text-sm h-9" : "w-[180px] text-sm h-9"}>
               <SelectValue placeholder="Filter by category" />
             </SelectTrigger>
             <SelectContent>
@@ -370,7 +388,7 @@ const OwnerInventory = () => {
             </SelectContent>
           </Select>
           <Select value={selectedStatus} onValueChange={setSelectedStatus}>
-            <SelectTrigger className="w-[180px]">
+              <SelectTrigger className={isMobile ? "w-full text-sm h-9" : "w-[180px] text-sm h-9"}>
               <SelectValue placeholder="Filter by status" />
             </SelectTrigger>
             <SelectContent>
@@ -381,254 +399,164 @@ const OwnerInventory = () => {
             </SelectContent>
           </Select>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setAddCategoryDialog(true)}>
+        </div>
+        <div className={isMobile ? "flex gap-2 w-full" : "flex gap-2"}>
+          <Button variant="outline" onClick={() => setAddCategoryDialog(true)} className={isMobile ? "flex-1 h-9 text-sm" : "h-9 text-sm"}>
             <Plus className="mr-2 h-4 w-4" />
             Add Category
           </Button>
-          <Button onClick={() => setAddEquipmentDialog(true)}>
+          <Button onClick={() => setAddEquipmentDialog(true)} className={isMobile ? "flex-1 h-9 text-sm" : "h-9 text-sm"}>
             <Plus className="mr-2 h-4 w-4" />
             Add Equipment
           </Button>
         </div>
       </div>
 
-      <Tabs defaultValue="all" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="all">All Equipment</TabsTrigger>
-          <TabsTrigger value="available">Available</TabsTrigger>
-          <TabsTrigger value="maintenance">Maintenance</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="all">
-          <Card>
-            <CardHeader>
-              <CardTitle>All Equipment</CardTitle>
-              <CardDescription>View and manage all gym equipment</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="rounded-md border">
-                <div className="grid grid-cols-12 p-4 font-medium border-b">
-                  <div className="col-span-3">Name</div>
-                  <div className="col-span-2">Category</div>
-                  <div className="col-span-2">Brand/Model</div>
-                  <div className="col-span-2">Serial Number</div>
-                  <div className="col-span-2">Status</div>
-                  <div className="col-span-1 text-right">Actions</div>
-                </div>
-                <div className="divide-y">
-                  {filteredEquipment.length > 0 ? (
-                    filteredEquipment.map((equipment) => {
-                      const category = categories.find((c) => c.id === equipment.categoryId)
-                      return (
-                        <div key={equipment.id} className="grid grid-cols-12 p-4 items-center">
-                          <div className="col-span-3 flex items-center space-x-3">
-                            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                              <Dumbbell className="h-5 w-5 text-primary" />
-                            </div>
-                            <div>
-                              <p className="font-medium">{equipment.name}</p>
-                            </div>
-                          </div>
-                          <div className="col-span-2 text-sm">{category?.name || "Unknown"}</div>
-                          <div className="col-span-2 text-sm">
-                            {equipment.brand} {equipment.model}
-                          </div>
-                          <div className="col-span-2 text-sm">{equipment.serialNumber}</div>
-                          <div className="col-span-2">{getStatusBadge(equipment.status)}</div>
-                          <div className="col-span-1 text-right">
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon">
-                                  <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem onClick={() => openEditDialog(equipment)}>
-                                  <Edit className="mr-2 h-4 w-4" />
-                                  Edit
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => openDeleteDialog(equipment)}>
-                                  <Trash className="mr-2 h-4 w-4" />
-                                  Delete
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => openMaintenanceDialog(equipment)}>
-                                  <WrenchIcon className="mr-2 h-4 w-4" />
-                                  Log Maintenance
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </div>
-                        </div>
-                      )
-                    })
-                  ) : (
-                    <div className="flex items-center justify-center h-24">
+      <Card>
+        <CardHeader>
+          <CardTitle>Equipment Inventory</CardTitle>
+          <CardDescription>Manage and track all gym equipment</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {isMobile ? (
+            <div className="space-y-4">
+              {filteredEquipment.length > 0 ? (
+                filteredEquipment.map((eq) => (
+                  <div key={eq.id} className="rounded-lg border p-4 space-y-2 bg-white">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-medium">{eq.name}</p>
+                        <p className="text-xs text-muted-foreground">{categories.find((c) => c.id === eq.categoryId)?.name || "Unknown"}</p>
+                      </div>
+                      {getStatusBadge(eq.status)}
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs">Brand: {eq.brand}</span>
+                      <span className="text-xs">Model: {eq.model}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs">Serial: {eq.serialNumber}</span>
+                      <span className="text-xs">Purchased: {format(new Date(eq.purchaseDate), "MMM d, yyyy")}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs">₱{Number(eq.purchasePrice).toLocaleString()}</span>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon">
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem onClick={() => openViewDialog(eq)}>
+                            <Eye className="mr-2 h-4 w-4" />
+                            View Details
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => openEditDialog(eq)}>
+                            <Edit className="mr-2 h-4 w-4" />
+                            Edit
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => openMaintenanceDialog(eq)}>
+                            <WrenchIcon className="mr-2 h-4 w-4" />
+                            Log Maintenance
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => openDeleteDialog(eq)}>
+                            <Trash className="mr-2 h-4 w-4" />
+                            Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="text-center py-8 text-sm text-muted-foreground">No equipment found</div>
+              )}
+            </div>
+          ) : (
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-gray-900 text-white hover:bg-gray-800">
+                  <TableHead className="whitespace-nowrap text-white">Name</TableHead>
+                  <TableHead className="whitespace-nowrap text-white">Category</TableHead>
+                  <TableHead className="whitespace-nowrap text-white">Brand</TableHead>
+                  <TableHead className="whitespace-nowrap text-white">Model</TableHead>
+                  <TableHead className="whitespace-nowrap text-white">Serial Number</TableHead>
+                  <TableHead className="whitespace-nowrap text-white">Purchase Date</TableHead>
+                  <TableHead className="whitespace-nowrap text-white">Status</TableHead>
+                  <TableHead className="whitespace-nowrap text-white text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredEquipment.length > 0 ? (
+                  filteredEquipment.map((eq, index) => (
+                    <TableRow 
+                      key={eq.id}
+                      className={index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}
+                    >
+                      <TableCell className="font-medium whitespace-nowrap">{eq.name}</TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        {categories.find((c) => c.id === eq.categoryId)?.name || "Unknown"}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap">{eq.brand}</TableCell>
+                      <TableCell className="whitespace-nowrap">{eq.model}</TableCell>
+                      <TableCell className="whitespace-nowrap">{eq.serialNumber}</TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        {format(new Date(eq.purchaseDate), "MMM d, yyyy")}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        {getStatusBadge(eq.status)}
+                      </TableCell>
+                      <TableCell className="text-right whitespace-nowrap">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 p-0">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={() => openViewDialog(eq)}>
+                              <Eye className="mr-2 h-4 w-4" />
+                              View Details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => openEditDialog(eq)}>
+                              <Edit className="mr-2 h-4 w-4" />
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => openMaintenanceDialog(eq)}>
+                              <WrenchIcon className="mr-2 h-4 w-4" />
+                              Log Maintenance
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => openDeleteDialog(eq)}>
+                              <Trash className="mr-2 h-4 w-4" />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={8} className="text-center py-8">
                       <p className="text-sm text-muted-foreground">No equipment found</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="available">
-          <Card>
-            <CardHeader>
-              <CardTitle>Available Equipment</CardTitle>
-              <CardDescription>Equipment ready for use</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="rounded-md border">
-                <div className="grid grid-cols-12 p-4 font-medium border-b">
-                  <div className="col-span-3">Name</div>
-                  <div className="col-span-2">Category</div>
-                  <div className="col-span-2">Brand/Model</div>
-                  <div className="col-span-2">Serial Number</div>
-                  <div className="col-span-2">Last Maintenance</div>
-                  <div className="col-span-1 text-right">Actions</div>
-                </div>
-                <div className="divide-y">
-                  {filteredEquipment.filter((eq) => eq.status === "available").length > 0 ? (
-                    filteredEquipment
-                      .filter((eq) => eq.status === "available")
-                      .map((equipment) => {
-                        const category = categories.find((c) => c.id === equipment.categoryId)
-                        return (
-                          <div key={equipment.id} className="grid grid-cols-12 p-4 items-center">
-                            <div className="col-span-3 flex items-center space-x-3">
-                              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                                <Dumbbell className="h-5 w-5 text-primary" />
-                              </div>
-                              <div>
-                                <p className="font-medium">{equipment.name}</p>
-                              </div>
-                            </div>
-                            <div className="col-span-2 text-sm">{category?.name || "Unknown"}</div>
-                            <div className="col-span-2 text-sm">
-                              {equipment.brand} {equipment.model}
-                            </div>
-                            <div className="col-span-2 text-sm">{equipment.serialNumber}</div>
-                            <div className="col-span-2 text-sm">
-                              {equipment.lastMaintenance
-                                ? format(new Date(equipment.lastMaintenance), "MMM d, yyyy")
-                                : "Never"}
-                            </div>
-                            <div className="col-span-1 text-right">
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" size="icon">
-                                    <MoreHorizontal className="h-4 w-4" />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                  <DropdownMenuSeparator />
-                                  <DropdownMenuItem onClick={() => openEditDialog(equipment)}>
-                                    <Edit className="mr-2 h-4 w-4" />
-                                    Edit
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem onClick={() => openMaintenanceDialog(equipment)}>
-                                    <WrenchIcon className="mr-2 h-4 w-4" />
-                                    Log Maintenance
-                                  </DropdownMenuItem>
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            </div>
-                          </div>
-                        )
-                      })
-                  ) : (
-                    <div className="flex items-center justify-center h-24">
-                      <p className="text-sm text-muted-foreground">No available equipment found</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="maintenance">
-          <Card>
-            <CardHeader>
-              <CardTitle>Equipment in Maintenance</CardTitle>
-              <CardDescription>Equipment that needs attention or repair</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="rounded-md border">
-                <div className="grid grid-cols-12 p-4 font-medium border-b">
-                  <div className="col-span-3">Name</div>
-                  <div className="col-span-2">Category</div>
-                  <div className="col-span-2">Status</div>
-                  <div className="col-span-4">Notes</div>
-                  <div className="col-span-1 text-right">Actions</div>
-                </div>
-                <div className="divide-y">
-                  {filteredEquipment.filter((eq) => eq.status === "maintenance" || eq.status === "out_of_order")
-                    .length > 0 ? (
-                    filteredEquipment
-                      .filter((eq) => eq.status === "maintenance" || eq.status === "out_of_order")
-                      .map((equipment) => {
-                        const category = categories.find((c) => c.id === equipment.categoryId)
-                        return (
-                          <div key={equipment.id} className="grid grid-cols-12 p-4 items-center">
-                            <div className="col-span-3 flex items-center space-x-3">
-                              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                                <Dumbbell className="h-5 w-5 text-primary" />
-                              </div>
-                              <div>
-                                <p className="font-medium">{equipment.name}</p>
-                                <p className="text-xs text-muted-foreground">
-                                  {equipment.brand} {equipment.model}
-                                </p>
-                              </div>
-                            </div>
-                            <div className="col-span-2 text-sm">{category?.name || "Unknown"}</div>
-                            <div className="col-span-2">{getStatusBadge(equipment.status)}</div>
-                            <div className="col-span-4 text-sm">{equipment.notes || "No notes available"}</div>
-                            <div className="col-span-1 text-right">
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" size="icon">
-                                    <MoreHorizontal className="h-4 w-4" />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                  <DropdownMenuSeparator />
-                                  <DropdownMenuItem onClick={() => openEditDialog(equipment)}>
-                                    <Edit className="mr-2 h-4 w-4" />
-                                    Edit
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem onClick={() => openMaintenanceDialog(equipment)}>
-                                    <WrenchIcon className="mr-2 h-4 w-4" />
-                                    Update Maintenance
-                                  </DropdownMenuItem>
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            </div>
-                          </div>
-                        )
-                      })
-                  ) : (
-                    <div className="flex items-center justify-center h-24">
-                      <p className="text-sm text-muted-foreground">No equipment in maintenance</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Add Equipment Dialog */}
       <Dialog open={addEquipmentDialog} onOpenChange={setAddEquipmentDialog}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className={isMobile ? "w-[95vw] max-w-[95vw] p-4" : "sm:max-w-[500px]"}>
           <DialogHeader>
             <DialogTitle>Add New Equipment</DialogTitle>
             <DialogDescription>Add a new piece of equipment to the inventory.</DialogDescription>
@@ -729,7 +657,7 @@ const OwnerInventory = () => {
 
       {/* Edit Equipment Dialog */}
       <Dialog open={editEquipmentDialog} onOpenChange={setEditEquipmentDialog}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className={isMobile ? "w-[95vw] max-w-[95vw] p-4" : "sm:max-w-[500px]"}>
           <DialogHeader>
             <DialogTitle>Edit Equipment</DialogTitle>
             <DialogDescription>Update equipment information.</DialogDescription>
@@ -830,7 +758,7 @@ const OwnerInventory = () => {
 
       {/* Delete Equipment Dialog */}
       <Dialog open={deleteEquipmentDialog} onOpenChange={setDeleteEquipmentDialog}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className={isMobile ? "w-[95vw] max-w-[95vw] p-4" : "sm:max-w-[425px]"}>
           <DialogHeader>
             <DialogTitle>Delete Equipment</DialogTitle>
             <DialogDescription>
@@ -865,7 +793,7 @@ const OwnerInventory = () => {
 
       {/* Maintenance Log Dialog */}
       <Dialog open={maintenanceDialog} onOpenChange={setMaintenanceDialog}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className={isMobile ? "w-[95vw] max-w-[95vw] p-4" : "sm:max-w-[425px]"}>
           <DialogHeader>
             <DialogTitle>Log Maintenance</DialogTitle>
             <DialogDescription>Record maintenance activity for this equipment.</DialogDescription>
@@ -968,6 +896,88 @@ const OwnerInventory = () => {
             </Button>
             <Button onClick={handleAddCategory} disabled={loading}>
               {loading ? "Adding..." : "Add Category"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* View Equipment Dialog */}
+      <Dialog open={viewEquipmentDialog} onOpenChange={setViewEquipmentDialog}>
+        <DialogContent className="sm:max-w-[600px]">
+          <DialogHeader>
+            <DialogTitle>Equipment Details</DialogTitle>
+            <DialogDescription>View detailed information about this equipment.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            {selectedEquipment && (
+              <>
+                <div className="flex items-center space-x-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                    <Dumbbell className="h-5 w-5 text-primary" />
+                  </div>
+                  <div>
+                    <p className="font-medium">{selectedEquipment.name}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {selectedEquipment.brand} {selectedEquipment.model}
+                    </p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="grid gap-2">
+                    <Label>Category</Label>
+                    <p className="text-sm">
+                      {categories.find((c) => c.id === selectedEquipment.categoryId)?.name || "Unknown"}
+                    </p>
+                  </div>
+                  <div className="grid gap-2">
+                    <Label>Status</Label>
+                    <p className="text-sm">{getStatusBadge(selectedEquipment.status)}</p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="grid gap-2">
+                    <Label>Serial Number</Label>
+                    <p className="text-sm">{selectedEquipment.serialNumber}</p>
+                  </div>
+                  <div className="grid gap-2">
+                    <Label>Purchase Date</Label>
+                    <p className="text-sm">
+                      {selectedEquipment.purchaseDate
+                        ? format(new Date(selectedEquipment.purchaseDate), "MMM d, yyyy")
+                        : "Not specified"}
+                    </p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="grid gap-2">
+                    <Label>Purchase Price</Label>
+                    <p className="text-sm">
+                      {selectedEquipment.purchasePrice
+                        ? `₱${parseFloat(selectedEquipment.purchasePrice).toLocaleString()}`
+                        : "Not specified"}
+                    </p>
+                  </div>
+                  <div className="grid gap-2">
+                    <Label>Last Maintenance</Label>
+                    <p className="text-sm">
+                      {selectedEquipment.lastMaintenance
+                        ? format(new Date(selectedEquipment.lastMaintenance), "MMM d, yyyy")
+                        : "Never"}
+                    </p>
+                  </div>
+                </div>
+                {selectedEquipment.notes && (
+                  <div className="grid gap-2">
+                    <Label>Notes</Label>
+                    <p className="text-sm">{selectedEquipment.notes}</p>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setViewEquipmentDialog(false)}>
+              Close
             </Button>
           </DialogFooter>
         </DialogContent>

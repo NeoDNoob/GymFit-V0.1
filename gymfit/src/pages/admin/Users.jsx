@@ -29,6 +29,7 @@ import {
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { toast } from "sonner"
+import { Table, TableHeader, TableBody, TableCell, TableRow, TableHead } from "@/components/ui/table"
 
 const AdminUsers = () => {
   const { user } = useAuth()
@@ -46,7 +47,7 @@ const AdminUsers = () => {
     username: "",
     email: "",
     password: "",
-    role: "client",
+    role: "trainee",
   })
 
   useEffect(() => {
@@ -211,7 +212,7 @@ const AdminUsers = () => {
       username: "",
       email: "",
       password: "",
-      role: "client",
+      role: "trainee",
     })
     setSelectedUser(null)
   }
@@ -220,7 +221,7 @@ const AdminUsers = () => {
     <div className="space-y-6">
       <div className="flex flex-col space-y-2">
         <h2 className="text-3xl font-bold tracking-tight">User Management</h2>
-        <p className="text-muted-foreground">Manage clients, trainers, and staff members.</p>
+        <p className="text-muted-foreground">Manage trainees, trainors, and staff members.</p>
       </div>
 
       <div className="flex flex-col sm:flex-row justify-between gap-4">
@@ -241,8 +242,8 @@ const AdminUsers = () => {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Roles</SelectItem>
-              <SelectItem value="client">Clients</SelectItem>
-              <SelectItem value="trainer">Trainers</SelectItem>
+              <SelectItem value="trainee">Trainees</SelectItem>
+              <SelectItem value="trainor">Trainors</SelectItem>
               <SelectItem value="admin">Admins</SelectItem>
               <SelectItem value="owner">Owners</SelectItem>
             </SelectContent>
@@ -257,8 +258,8 @@ const AdminUsers = () => {
       <Tabs defaultValue="all" className="space-y-4">
         <TabsList>
           <TabsTrigger value="all">All Users</TabsTrigger>
-          <TabsTrigger value="clients">Clients</TabsTrigger>
-          <TabsTrigger value="trainers">Trainers</TabsTrigger>
+          <TabsTrigger value="trainees">Trainees</TabsTrigger>
+          <TabsTrigger value="trainors">Trainors</TabsTrigger>
           <TabsTrigger value="staff">Staff</TabsTrigger>
         </TabsList>
 
@@ -269,126 +270,55 @@ const AdminUsers = () => {
               <CardDescription>Manage all users in the system</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="rounded-md border">
-                <div className="grid grid-cols-12 p-4 font-medium border-b">
-                  <div className="col-span-3">Name</div>
-                  <div className="col-span-2">Username</div>
-                  <div className="col-span-2">Email</div>
-                  <div className="col-span-2">Role</div>
-                  <div className="col-span-2">Joined</div>
-                  <div className="col-span-1 text-right">Actions</div>
-                </div>
-                <div className="divide-y">
-                  {filteredUsers.length > 0 ? (
-                    filteredUsers.map((user) => (
-                      <div key={user.id} className="grid grid-cols-12 p-4 items-center">
-                        <div className="col-span-3 flex items-center space-x-3">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                            <User className="h-5 w-5 text-primary" />
-                          </div>
-                          <div>
-                            <p className="font-medium">{user.name}</p>
-                          </div>
-                        </div>
-                        <div className="col-span-2 text-sm">{user.username}</div>
-                        <div className="col-span-2 text-sm">{user.email}</div>
-                        <div className="col-span-2">
-                          <Badge
-                            variant="outline"
-                            className={
-                              user.role === "admin" || user.role === "owner"
-                                ? "bg-primary/10 text-primary"
-                                : user.role === "trainer"
-                                  ? "bg-orange-500/10 text-orange-500"
-                                  : "bg-green-500/10 text-green-500"
-                            }
-                          >
-                            {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
-                          </Badge>
-                        </div>
-                        <div className="col-span-2 text-sm text-muted-foreground">
-                          {format(new Date(user.createdAt), "MMM d, yyyy")}
-                        </div>
-                        <div className="col-span-1 text-right">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon">
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem onClick={() => openEditDialog(user)}>
-                                <Edit className="mr-2 h-4 w-4" />
-                                Edit
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => openDeleteDialog(user)}>
-                                <Trash className="mr-2 h-4 w-4" />
-                                Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="flex items-center justify-center h-24">
-                      <p className="text-sm text-muted-foreground">No users found</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="clients">
-          <Card>
-            <CardHeader>
-              <CardTitle>Clients</CardTitle>
-              <CardDescription>Manage gym clients</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="rounded-md border">
-                <div className="grid grid-cols-12 p-4 font-medium border-b">
-                  <div className="col-span-3">Name</div>
-                  <div className="col-span-2">Username</div>
-                  <div className="col-span-2">Email</div>
-                  <div className="col-span-2">Status</div>
-                  <div className="col-span-2">Joined</div>
-                  <div className="col-span-1 text-right">Actions</div>
-                </div>
-                <div className="divide-y">
-                  {filteredUsers.filter((u) => u.role === "client").length > 0 ? (
-                    filteredUsers
-                      .filter((u) => u.role === "client")
-                      .map((user) => (
-                        <div key={user.id} className="grid grid-cols-12 p-4 items-center">
-                          <div className="col-span-3 flex items-center space-x-3">
-                            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                              <User className="h-5 w-5 text-primary" />
+              <div className="table-container">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-[250px]">Name</TableHead>
+                      <TableHead className="w-[150px]">Username</TableHead>
+                      <TableHead className="w-[200px]">Email</TableHead>
+                      <TableHead className="w-[120px]">Role</TableHead>
+                      <TableHead className="w-[150px]">Joined</TableHead>
+                      <TableHead className="w-[100px] text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody className="table-body">
+                    {filteredUsers.length > 0 ? (
+                      filteredUsers.map((user) => (
+                        <TableRow key={user.id}>
+                          <TableCell>
+                            <div className="flex items-center space-x-3">
+                              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                                <User className="h-5 w-5 text-primary" />
+                              </div>
+                              <div>
+                                <p className="font-medium">{user.name}</p>
+                              </div>
                             </div>
-                            <div>
-                              <p className="font-medium">{user.name}</p>
-                            </div>
-                          </div>
-                          <div className="col-span-2 text-sm">{user.username}</div>
-                          <div className="col-span-2 text-sm">{user.email}</div>
-                          <div className="col-span-2">
-                            <Badge variant="outline" className="bg-green-500/10 text-green-500">
-                              Active
+                          </TableCell>
+                          <TableCell>{user.username}</TableCell>
+                          <TableCell>{user.email}</TableCell>
+                          <TableCell>
+                            <Badge
+                              variant="outline"
+                              className={
+                                user.role === "admin" || user.role === "owner"
+                                  ? "bg-primary/10 text-primary"
+                                  : user.role === "trainor"
+                                    ? "bg-orange-500/10 text-orange-500"
+                                    : "bg-green-500/10 text-green-500"
+                              }
+                            >
+                              {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
                             </Badge>
-                          </div>
-                          <div className="col-span-2 text-sm text-muted-foreground">
-                            {format(new Date(user.createdAt), "MMM d, yyyy")}
-                          </div>
-                          <div className="col-span-1 text-right">
+                          </TableCell>
+                          <TableCell>{format(new Date(user.createdAt), "MMM d, yyyy")}</TableCell>
+                          <TableCell className="text-right">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon">
+                                <button type="button" className="h-8 w-8 p-0 flex items-center justify-center rounded-md hover:bg-accent transition-colors">
                                   <MoreHorizontal className="h-4 w-4" />
-                                </Button>
+                                </button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
                                 <DropdownMenuLabel>Actions</DropdownMenuLabel>
@@ -403,89 +333,178 @@ const AdminUsers = () => {
                                 </DropdownMenuItem>
                               </DropdownMenuContent>
                             </DropdownMenu>
-                          </div>
-                        </div>
+                          </TableCell>
+                        </TableRow>
                       ))
-                  ) : (
-                    <div className="flex items-center justify-center h-24">
-                      <p className="text-sm text-muted-foreground">No clients found</p>
-                    </div>
-                  )}
-                </div>
+                    ) : (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center py-8">
+                          <p className="text-sm text-muted-foreground">No users found</p>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
               </div>
             </CardContent>
           </Card>
         </TabsContent>
 
-        <TabsContent value="trainers">
+        <TabsContent value="trainees">
           <Card>
             <CardHeader>
-              <CardTitle>Trainers</CardTitle>
-              <CardDescription>Manage gym trainers</CardDescription>
+              <CardTitle>Trainees</CardTitle>
+              <CardDescription>Manage gym trainees</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="rounded-md border">
-                <div className="grid grid-cols-12 p-4 font-medium border-b">
-                  <div className="col-span-3">Name</div>
-                  <div className="col-span-2">Username</div>
-                  <div className="col-span-2">Email</div>
-                  <div className="col-span-2">Status</div>
-                  <div className="col-span-2">Joined</div>
-                  <div className="col-span-1 text-right">Actions</div>
-                </div>
-                <div className="divide-y">
-                  {filteredUsers.filter((u) => u.role === "trainer").length > 0 ? (
-                    filteredUsers
-                      .filter((u) => u.role === "trainer")
-                      .map((user) => (
-                        <div key={user.id} className="grid grid-cols-12 p-4 items-center">
-                          <div className="col-span-3 flex items-center space-x-3">
-                            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                              <User className="h-5 w-5 text-primary" />
-                            </div>
-                            <div>
-                              <p className="font-medium">{user.name}</p>
-                            </div>
-                          </div>
-                          <div className="col-span-2 text-sm">{user.username}</div>
-                          <div className="col-span-2 text-sm">{user.email}</div>
-                          <div className="col-span-2">
-                            <Badge variant="outline" className="bg-orange-500/10 text-orange-500">
-                              Active
-                            </Badge>
-                          </div>
-                          <div className="col-span-2 text-sm text-muted-foreground">
-                            {format(new Date(user.createdAt), "MMM d, yyyy")}
-                          </div>
-                          <div className="col-span-1 text-right">
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon">
-                                  <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem onClick={() => openEditDialog(user)}>
-                                  <Edit className="mr-2 h-4 w-4" />
-                                  Edit
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => openDeleteDialog(user)}>
-                                  <Trash className="mr-2 h-4 w-4" />
-                                  Delete
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </div>
-                        </div>
-                      ))
-                  ) : (
-                    <div className="flex items-center justify-center h-24">
-                      <p className="text-sm text-muted-foreground">No trainers found</p>
-                    </div>
-                  )}
-                </div>
+              <div className="table-container">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-[250px]">Name</TableHead>
+                      <TableHead className="w-[150px]">Username</TableHead>
+                      <TableHead className="w-[200px]">Email</TableHead>
+                      <TableHead className="w-[120px]">Status</TableHead>
+                      <TableHead className="w-[150px]">Joined</TableHead>
+                      <TableHead className="w-[100px] text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody className="table-body">
+                    {filteredUsers.filter((u) => u.role === "trainee").length > 0 ? (
+                      filteredUsers
+                        .filter((u) => u.role === "trainee")
+                        .map((user) => (
+                          <TableRow key={user.id}>
+                            <TableCell>
+                              <div className="flex items-center space-x-3">
+                                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                                  <User className="h-5 w-5 text-primary" />
+                                </div>
+                                <div>
+                                  <p className="font-medium">{user.name}</p>
+                                </div>
+                              </div>
+                            </TableCell>
+                            <TableCell>{user.username}</TableCell>
+                            <TableCell>{user.email}</TableCell>
+                            <TableCell>
+                              <Badge variant="outline" className="bg-green-500/10 text-green-500">
+                                Active
+                              </Badge>
+                            </TableCell>
+                            <TableCell>{format(new Date(user.createdAt), "MMM d, yyyy")}</TableCell>
+                            <TableCell className="text-right">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <button type="button" className="h-8 w-8 p-0 flex items-center justify-center rounded-md hover:bg-accent transition-colors">
+                                    <MoreHorizontal className="h-4 w-4" />
+                                  </button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem onClick={() => openEditDialog(user)}>
+                                    <Edit className="mr-2 h-4 w-4" />
+                                    Edit
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => openDeleteDialog(user)}>
+                                    <Trash className="mr-2 h-4 w-4" />
+                                    Delete
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                    ) : (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center py-8">
+                          <p className="text-sm text-muted-foreground">No trainees found</p>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="trainors">
+          <Card>
+            <CardHeader>
+              <CardTitle>Trainors</CardTitle>
+              <CardDescription>Manage gym trainors</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="table-container">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-[250px]">Name</TableHead>
+                      <TableHead className="w-[150px]">Username</TableHead>
+                      <TableHead className="w-[200px]">Email</TableHead>
+                      <TableHead className="w-[120px]">Status</TableHead>
+                      <TableHead className="w-[150px]">Joined</TableHead>
+                      <TableHead className="w-[100px] text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody className="table-body">
+                    {filteredUsers.filter((u) => u.role === "trainor").length > 0 ? (
+                      filteredUsers
+                        .filter((u) => u.role === "trainor")
+                        .map((user) => (
+                          <TableRow key={user.id}>
+                            <TableCell>
+                              <div className="flex items-center space-x-3">
+                                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                                  <User className="h-5 w-5 text-primary" />
+                                </div>
+                                <div>
+                                  <p className="font-medium">{user.name}</p>
+                                </div>
+                              </div>
+                            </TableCell>
+                            <TableCell>{user.username}</TableCell>
+                            <TableCell>{user.email}</TableCell>
+                            <TableCell>
+                              <Badge variant="outline" className="bg-orange-500/10 text-orange-500">
+                                Active
+                              </Badge>
+                            </TableCell>
+                            <TableCell>{format(new Date(user.createdAt), "MMM d, yyyy")}</TableCell>
+                            <TableCell className="text-right">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <button type="button" className="h-8 w-8 p-0 flex items-center justify-center rounded-md hover:bg-accent transition-colors">
+                                    <MoreHorizontal className="h-4 w-4" />
+                                  </button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem onClick={() => openEditDialog(user)}>
+                                    <Edit className="mr-2 h-4 w-4" />
+                                    Edit
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => openDeleteDialog(user)}>
+                                    <Trash className="mr-2 h-4 w-4" />
+                                    Delete
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                    ) : (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center py-8">
+                          <p className="text-sm text-muted-foreground">No trainors found</p>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
               </div>
             </CardContent>
           </Card>
@@ -498,68 +517,74 @@ const AdminUsers = () => {
               <CardDescription>Manage admins and owners</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="rounded-md border">
-                <div className="grid grid-cols-12 p-4 font-medium border-b">
-                  <div className="col-span-3">Name</div>
-                  <div className="col-span-2">Username</div>
-                  <div className="col-span-2">Email</div>
-                  <div className="col-span-2">Role</div>
-                  <div className="col-span-2">Joined</div>
-                  <div className="col-span-1 text-right">Actions</div>
-                </div>
-                <div className="divide-y">
-                  {filteredUsers.filter((u) => u.role === "admin" || u.role === "owner").length > 0 ? (
-                    filteredUsers
-                      .filter((u) => u.role === "admin" || u.role === "owner")
-                      .map((user) => (
-                        <div key={user.id} className="grid grid-cols-12 p-4 items-center">
-                          <div className="col-span-3 flex items-center space-x-3">
-                            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                              <User className="h-5 w-5 text-primary" />
-                            </div>
-                            <div>
-                              <p className="font-medium">{user.name}</p>
-                            </div>
-                          </div>
-                          <div className="col-span-2 text-sm">{user.username}</div>
-                          <div className="col-span-2 text-sm">{user.email}</div>
-                          <div className="col-span-2">
-                            <Badge variant="outline" className="bg-primary/10 text-primary">
-                              {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
-                            </Badge>
-                          </div>
-                          <div className="col-span-2 text-sm text-muted-foreground">
-                            {format(new Date(user.createdAt), "MMM d, yyyy")}
-                          </div>
-                          <div className="col-span-1 text-right">
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon">
-                                  <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem onClick={() => openEditDialog(user)}>
-                                  <Edit className="mr-2 h-4 w-4" />
-                                  Edit
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => openDeleteDialog(user)}>
-                                  <Trash className="mr-2 h-4 w-4" />
-                                  Delete
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </div>
-                        </div>
-                      ))
-                  ) : (
-                    <div className="flex items-center justify-center h-24">
-                      <p className="text-sm text-muted-foreground">No staff found</p>
-                    </div>
-                  )}
-                </div>
+              <div className="table-container">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-[250px]">Name</TableHead>
+                      <TableHead className="w-[150px]">Username</TableHead>
+                      <TableHead className="w-[200px]">Email</TableHead>
+                      <TableHead className="w-[120px]">Role</TableHead>
+                      <TableHead className="w-[150px]">Joined</TableHead>
+                      <TableHead className="w-[100px] text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody className="table-body">
+                    {filteredUsers.filter((u) => u.role === "admin" || u.role === "owner").length > 0 ? (
+                      filteredUsers
+                        .filter((u) => u.role === "admin" || u.role === "owner")
+                        .map((user) => (
+                          <TableRow key={user.id}>
+                            <TableCell>
+                              <div className="flex items-center space-x-3">
+                                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                                  <User className="h-5 w-5 text-primary" />
+                                </div>
+                                <div>
+                                  <p className="font-medium">{user.name}</p>
+                                </div>
+                              </div>
+                            </TableCell>
+                            <TableCell>{user.username}</TableCell>
+                            <TableCell>{user.email}</TableCell>
+                            <TableCell>
+                              <Badge variant="outline" className="bg-primary/10 text-primary">
+                                {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>{format(new Date(user.createdAt), "MMM d, yyyy")}</TableCell>
+                            <TableCell className="text-right">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <button type="button" className="h-8 w-8 p-0 flex items-center justify-center rounded-md hover:bg-accent transition-colors">
+                                    <MoreHorizontal className="h-4 w-4" />
+                                  </button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem onClick={() => openEditDialog(user)}>
+                                    <Edit className="mr-2 h-4 w-4" />
+                                    Edit
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => openDeleteDialog(user)}>
+                                    <Trash className="mr-2 h-4 w-4" />
+                                    Delete
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                    ) : (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center py-8">
+                          <p className="text-sm text-muted-foreground">No staff found</p>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
               </div>
             </CardContent>
           </Card>
@@ -603,8 +628,8 @@ const AdminUsers = () => {
                   <SelectValue placeholder="Select a role" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="client">Client</SelectItem>
-                  <SelectItem value="trainer">Trainer</SelectItem>
+                  <SelectItem value="trainee">Trainee</SelectItem>
+                  <SelectItem value="trainor">Trainor</SelectItem>
                   <SelectItem value="admin">Admin</SelectItem>
                   <SelectItem value="owner">Owner</SelectItem>
                 </SelectContent>
@@ -659,8 +684,8 @@ const AdminUsers = () => {
                   <SelectValue placeholder="Select a role" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="client">Client</SelectItem>
-                  <SelectItem value="trainer">Trainer</SelectItem>
+                  <SelectItem value="trainee">Trainee</SelectItem>
+                  <SelectItem value="trainor">Trainor</SelectItem>
                   <SelectItem value="admin">Admin</SelectItem>
                   <SelectItem value="owner">Owner</SelectItem>
                 </SelectContent>

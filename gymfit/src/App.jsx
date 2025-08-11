@@ -1,7 +1,6 @@
 "use client"
 
 import { Routes, Route, Navigate } from "react-router-dom"
-import { ThemeProvider } from "./components/theme-provider"
 import { Toaster } from "sonner"
 import { AuthProvider, useAuth } from "./contexts/AuthContext"
 
@@ -21,12 +20,14 @@ import AdminDashboard from "./pages/admin/Dashboard"
 import AdminUsers from "./pages/admin/Users"
 import AdminInventory from "./pages/admin/Inventory"
 import AdminPayments from "./pages/admin/Payments"
+import SignUpRequests from "./pages/admin/SignUpRequests"
+import AdminReports from "./pages/admin/Reports"
 import OwnerDashboard from "./pages/owner/Dashboard"
 import OwnerMembers from "./pages/owner/Members"
 import OwnerStaff from "./pages/owner/Staff"
 import OwnerInventory from "./pages/owner/Inventory"
 import OwnerPayments from "./pages/owner/Payments"
-// Add the OwnerChat component import
+import OwnerReports from "./pages/owner/Reports"
 import OwnerChat from "./pages/owner/Chat"
 
 // Protected Route Component
@@ -43,91 +44,120 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" />
+    return <Navigate to="/login" replace />
   }
 
+  // Map roles to their corresponding routes
+  const roleToRouteMap = {
+    'trainer': '/trainer/dashboard',
+    'trainor': '/trainer/dashboard',
+    'trainee': '/client/dashboard',
+    'client': '/client/dashboard',
+    'admin': '/admin/dashboard',
+    'owner': '/owner/dashboard'
+  }
+
+  // If user's role is not in allowedRoles, redirect to their dashboard
   if (allowedRoles && !allowedRoles.includes(user.role)) {
-    return <Navigate to={`/${user.role}/dashboard`} />
+    const normalizedRole = user.role.toLowerCase()
+    const route = roleToRouteMap[normalizedRole]
+    if (route) {
+      return <Navigate to={route} replace />
+    }
   }
 
   return children
 }
 
+// Root Redirect Component
+const RootRedirect = () => {
+  const { user } = useAuth()
+  return (
+    <ProtectedRoute>
+      <Navigate to={`/${user?.role === 'trainee' ? 'client' : user?.role === 'trainor' ? 'trainer' : user?.role}/dashboard`} replace />
+    </ProtectedRoute>
+  )
+}
+
 function App() {
   return (
-    <ThemeProvider defaultTheme="light" storageKey="gymfit-theme">
-      <AuthProvider>
-        <Routes>
-          {/* Auth Routes */}
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
+    <AuthProvider>
+      <Routes>
+        {/* Root route - redirect to appropriate dashboard */}
+        <Route path="/" element={<RootRedirect />} />
 
-          {/* Client Routes */}
-          <Route
-            path="/client"
-            element={
-              <ProtectedRoute allowedRoles={["client"]}>
-                <DashboardLayout />
-              </ProtectedRoute>
-            }
-          >
-            <Route path="dashboard" element={<ClientDashboard />} />
-            <Route path="schedule" element={<ClientSchedule />} />
-            <Route path="chat" element={<ClientChat />} />
-          </Route>
+        {/* Auth Routes */}
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
 
-          {/* Trainer Routes */}
-          <Route
-            path="/trainer"
-            element={
-              <ProtectedRoute allowedRoles={["trainer"]}>
-                <DashboardLayout />
-              </ProtectedRoute>
-            }
-          >
-            <Route path="dashboard" element={<TrainerDashboard />} />
-            <Route path="schedule" element={<TrainerSchedule />} />
-            <Route path="chat" element={<TrainerChat />} />
-          </Route>
+        {/* Client Routes */}
+        <Route
+          path="/client"
+          element={
+            <ProtectedRoute allowedRoles={["client", "trainee"]}>
+              <DashboardLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="dashboard" element={<ClientDashboard />} />
+          <Route path="schedule" element={<ClientSchedule />} />
+          <Route path="chat" element={<ClientChat />} />
+        </Route>
 
-          {/* Admin Routes */}
-          <Route
-            path="/admin"
-            element={
-              <ProtectedRoute allowedRoles={["admin"]}>
-                <DashboardLayout />
-              </ProtectedRoute>
-            }
-          >
-            <Route path="dashboard" element={<AdminDashboard />} />
-            <Route path="users" element={<AdminUsers />} />
-            <Route path="inventory" element={<AdminInventory />} />
-            <Route path="payments" element={<AdminPayments />} />
-          </Route>
+        {/* Trainer Routes */}
+        <Route
+          path="/trainer"
+          element={
+            <ProtectedRoute allowedRoles={["trainer", "trainor"]}>
+              <DashboardLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="dashboard" element={<TrainerDashboard />} />
+          <Route path="schedule" element={<TrainerSchedule />} />
+          <Route path="chat" element={<TrainerChat />} />
+        </Route>
 
-          {/* Owner Routes */}
-          <Route
-            path="/owner"
-            element={
-              <ProtectedRoute allowedRoles={["owner"]}>
-                <DashboardLayout />
-              </ProtectedRoute>
-            }
-          >
-            <Route path="dashboard" element={<OwnerDashboard />} />
-            <Route path="members" element={<OwnerMembers />} />
-            <Route path="staff" element={<OwnerStaff />} />
-            <Route path="inventory" element={<OwnerInventory />} />
-            <Route path="payments" element={<OwnerPayments />} />
-            <Route path="chat" element={<OwnerChat />} />
-          </Route>
+        {/* Admin Routes */}
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <DashboardLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="dashboard" element={<AdminDashboard />} />
+          <Route path="users" element={<AdminUsers />} />
+          <Route path="inventory" element={<AdminInventory />} />
+          <Route path="payments" element={<AdminPayments />} />
+          <Route path="signup-requests" element={<SignUpRequests />} />
+          <Route path="reports" element={<AdminReports />} />
+        </Route>
 
-          {/* Default redirect */}
-          <Route path="*" element={<Navigate to="/login" />} />
-        </Routes>
-        <Toaster position="top-right" richColors />
-      </AuthProvider>
-    </ThemeProvider>
+        {/* Owner Routes */}
+        <Route
+          path="/owner"
+          element={
+            <ProtectedRoute allowedRoles={["owner"]}>
+              <DashboardLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="dashboard" element={<OwnerDashboard />} />
+          <Route path="members" element={<OwnerMembers />} />
+          <Route path="staff" element={<OwnerStaff />} />
+          <Route path="inventory" element={<OwnerInventory />} />
+          <Route path="payments" element={<OwnerPayments />} />
+          <Route path="chat" element={<OwnerChat />} />
+          <Route path="reports" element={<OwnerReports />} />
+        </Route>
+
+        {/* Default redirect */}
+        <Route path="*" element={<Navigate to="/login" />} />
+      </Routes>
+      <Toaster position="top-right" richColors />
+    </AuthProvider>
   )
 }
 

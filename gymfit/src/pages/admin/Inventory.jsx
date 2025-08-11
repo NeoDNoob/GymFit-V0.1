@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import { useAuth } from "../../contexts/AuthContext"
 import { useInventory } from "../../contexts/InventoryContext"
 import { format } from "date-fns"
-import { AlertTriangle, Check, Dumbbell, Edit, MoreHorizontal, Plus, Search, Trash, WrenchIcon } from "lucide-react"
+import { AlertTriangle, Check, Dumbbell, Edit, MoreHorizontal, Plus, Search, Trash, WrenchIcon, History } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -29,6 +29,7 @@ import {
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import { toast } from "sonner"
 
 const AdminInventory = () => {
   const { user } = useAuth()
@@ -68,6 +69,7 @@ const AdminInventory = () => {
     changesStatus: false,
     newStatus: "available",
   })
+  const [showMaintenanceHistory, setShowMaintenanceHistory] = useState(false)
 
   useEffect(() => {
     fetchEquipment()
@@ -129,8 +131,12 @@ const AdminInventory = () => {
   }
 
   const handleAddEquipment = async () => {
-    const success = await addEquipment(formData)
+    if (!formData.name || !formData.categoryId) {
+      toast.error("Please fill in all required fields")
+      return
+    }
 
+    const success = await addEquipment(formData)
     if (success) {
       setAddEquipmentDialog(false)
       resetForm()
@@ -151,6 +157,9 @@ const AdminInventory = () => {
   const handleDeleteEquipment = async () => {
     if (!selectedEquipment) return
 
+    const confirm = window.confirm("Are you sure you want to delete this equipment?")
+    if (!confirm) return
+
     const success = await deleteEquipment(selectedEquipment.id)
 
     if (success) {
@@ -160,7 +169,10 @@ const AdminInventory = () => {
   }
 
   const handleAddMaintenanceLog = async () => {
-    if (!selectedEquipment) return
+    if (!selectedEquipment || !maintenanceData.description) {
+      toast.error("Please fill in all required fields")
+      return
+    }
 
     const success = await addMaintenanceLog(selectedEquipment.id, maintenanceData)
 
@@ -244,6 +256,10 @@ const AdminInventory = () => {
           </Badge>
         )
     }
+  }
+
+  if (loading) {
+    return <div>Loading...</div>
   }
 
   return (
@@ -360,6 +376,13 @@ const AdminInventory = () => {
                                 <DropdownMenuItem onClick={() => openMaintenanceDialog(equipment)}>
                                   <WrenchIcon className="mr-2 h-4 w-4" />
                                   Log Maintenance
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => {
+                                  setSelectedEquipment(equipment)
+                                  setShowMaintenanceHistory(true)
+                                }}>
+                                  <History className="mr-2 h-4 w-4" />
+                                  View History
                                 </DropdownMenuItem>
                               </DropdownMenuContent>
                             </DropdownMenu>
@@ -811,6 +834,61 @@ const AdminInventory = () => {
             </Button>
             <Button onClick={handleAddMaintenanceLog} disabled={loading}>
               {loading ? "Saving..." : "Save Maintenance Log"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Maintenance History Dialog */}
+      <Dialog open={showMaintenanceHistory} onOpenChange={setShowMaintenanceHistory}>
+        <DialogContent className="sm:max-w-[600px]">
+          <DialogHeader>
+            <DialogTitle>Maintenance History</DialogTitle>
+            <DialogDescription>View maintenance logs for this equipment.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            {selectedEquipment && (
+              <div className="flex items-center space-x-3 mb-4">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                  <Dumbbell className="h-5 w-5 text-primary" />
+                </div>
+                <div>
+                  <p className="font-medium">{selectedEquipment.name}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {selectedEquipment.brand} {selectedEquipment.model}
+                  </p>
+                </div>
+              </div>
+            )}
+            <div className="space-y-4">
+              {selectedEquipment?.maintenanceLogs?.length > 0 ? (
+                selectedEquipment.maintenanceLogs.map((log) => (
+                  <Card key={log.id}>
+                    <CardContent className="p-4">
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <p className="font-medium">{log.description}</p>
+                          <p className="text-sm text-muted-foreground">
+                            Performed on {format(new Date(log.timestamp), "MMM d, yyyy 'at' h:mm a")}
+                          </p>
+                        </div>
+                        <Badge variant="outline" className="ml-2">
+                          {log.performedBy}
+                        </Badge>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))
+              ) : (
+                <div className="text-center py-8">
+                  <p className="text-muted-foreground">No maintenance logs found</p>
+                </div>
+              )}
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowMaintenanceHistory(false)}>
+              Close
             </Button>
           </DialogFooter>
         </DialogContent>

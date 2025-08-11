@@ -1,14 +1,31 @@
 "use client"
 
-import { createContext, useContext, useState, useEffect } from "react"
+import React, { createContext, useContext, useState, useEffect } from "react"
 import axios from "axios"
 import { toast } from "sonner"
 
-const AuthContext = createContext()
+// Create context with default values
+const AuthContext = createContext({
+  user: null,
+  isAuthenticated: false,
+  loading: true,
+  login: async () => {},
+  register: async () => {},
+  logout: () => {},
+})
 
-export const useAuth = () => useContext(AuthContext)
+// Custom hook for using the auth context
+export const useAuth = () => {
+  const context = useContext(AuthContext)
+  if (!context) {
+    throw new Error("useAuth must be used within an AuthProvider")
+  }
+  return context
+}
 
+// Provider component
 export const AuthProvider = ({ children }) => {
+  // All hooks at the top level
   const [user, setUser] = useState(null)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -34,10 +51,10 @@ export const AuthProvider = ({ children }) => {
     loadUser()
   }, [])
 
+  // All functions defined at the top level
   const login = async (username, password) => {
     try {
       setLoading(true)
-      // In a real app, you would validate credentials against your backend
       const response = await axios.get(`http://localhost:3001/users?username=${username}`)
 
       if (response.data.length === 0) {
@@ -47,16 +64,13 @@ export const AuthProvider = ({ children }) => {
 
       const user = response.data[0]
 
-      // Simple password check (in a real app, you'd use proper authentication)
       if (user.password !== password) {
         toast.error("Invalid password")
         return false
       }
 
-      // Remove password from user object before storing
       const { password: _, ...userWithoutPassword } = user
 
-      // Store user in state and localStorage
       setUser(userWithoutPassword)
       setIsAuthenticated(true)
       localStorage.setItem("gymfit-user", JSON.stringify(userWithoutPassword))
@@ -93,14 +107,12 @@ export const AuthProvider = ({ children }) => {
       // Create new user
       const response = await axios.post("http://localhost:3001/users", {
         ...userData,
-        role: userData.role || "client", // Default role is client
+        role: userData.role || "client",
         createdAt: new Date().toISOString(),
       })
 
-      // Remove password from user object before storing
       const { password: _, ...userWithoutPassword } = response.data
 
-      // Store user in state and localStorage
       setUser(userWithoutPassword)
       setIsAuthenticated(true)
       localStorage.setItem("gymfit-user", JSON.stringify(userWithoutPassword))
@@ -123,27 +135,27 @@ export const AuthProvider = ({ children }) => {
     toast.success("Logged out successfully")
   }
 
+  // Verify user session function defined at the top level
+  const verifyUser = async () => {
+    if (!user) return
+    try {
+      const response = await axios.get(`http://localhost:3001/users/${user.id}`)
+      if (!response.data) {
+        logout()
+      }
+    } catch (error) {
+      console.error("Error verifying user:", error)
+    }
+  }
+
   // Verify user session periodically
   useEffect(() => {
-    if (user) {
-      const verifyUser = async () => {
-        try {
-          const response = await axios.get(`http://localhost:3001/users/${user.id}`)
-          if (!response.data) {
-            // User no longer exists in the database
-            logout()
-          }
-        } catch (error) {
-          console.error("Error verifying user:", error)
-        }
-      }
+    if (!user) return
+    const interval = setInterval(verifyUser, 5 * 60 * 1000)
+    return () => clearInterval(interval)
+  }, [user, verifyUser])
 
-      // Verify user every 5 minutes
-      const interval = setInterval(verifyUser, 5 * 60 * 1000)
-      return () => clearInterval(interval)
-    }
-  }, [user])
-
+  // Context value defined at the top level
   const value = {
     user,
     isAuthenticated,
@@ -153,5 +165,9 @@ export const AuthProvider = ({ children }) => {
     logout,
   }
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  )
 }

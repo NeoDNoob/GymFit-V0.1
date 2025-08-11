@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { useNavigate } from "react-router-dom"
+import { toast } from "sonner"
 
 const OwnerDashboard = () => {
   const { user } = useAuth()
@@ -27,7 +28,6 @@ const OwnerDashboard = () => {
       outOfOrder: 0,
     },
   })
-  const [recentAppointments, setRecentAppointments] = useState([])
   const [recentUsers, setRecentUsers] = useState([])
   const [maintenanceEquipment, setMaintenanceEquipment] = useState([])
   const [loading, setLoading] = useState(true)
@@ -35,6 +35,7 @@ const OwnerDashboard = () => {
     newClients: 0,
     completedSessions: 0,
     cancelledSessions: 0,
+    declinedSessions: 0,
     revenue: 0,
   })
 
@@ -59,23 +60,31 @@ const OwnerDashboard = () => {
       const equipment = equipmentResponse.data
 
       // Calculate stats
-      const clients = users.filter((user) => user.role === "client")
+      const trainees = users.filter((user) => user.role === "trainee")
       const trainers = users.filter((user) => user.role === "trainer")
       const paidAppointments = appointments.filter((app) => app.isPaid)
       const totalRevenue = paidAppointments.length * 50 // Assuming ₱50 per session
 
-      // Equipment status
-      const availableEquipment = equipment.filter((eq) => eq.status === "available")
-      const maintenanceEquipment = equipment.filter((eq) => eq.status === "maintenance")
-      const outOfOrderEquipment = equipment.filter((eq) => eq.status === "out_of_order")
+      // Calculate equipment stats
+      const equipmentStatus = {
+        available: equipment.filter((item) => item.status === "available").length,
+        maintenance: equipment.filter((item) => item.status === "maintenance").length,
+        outOfOrder: equipment.filter((item) => item.status === "out_of_order").length,
+      }
+
+      // Set maintenance equipment for alerts
+      const maintenanceItems = equipment
+        .filter((item) => item.status === "maintenance" || item.status === "out_of_order")
+        .sort((a, b) => new Date(b.lastMaintenance) - new Date(a.lastMaintenance))
+        .slice(0, 3) // Show only top 3 items needing attention
 
       // Calculate monthly stats
       const now = new Date()
       const firstDayOfMonth = startOfMonth(now)
       const lastDayOfMonth = endOfMonth(now)
 
-      const newClientsThisMonth = clients.filter(
-        (client) => new Date(client.createdAt) >= firstDayOfMonth && new Date(client.createdAt) <= lastDayOfMonth,
+      const newTraineesThisMonth = trainees.filter(
+        (trainee) => new Date(trainee.createdAt) >= firstDayOfMonth && new Date(trainee.createdAt) <= lastDayOfMonth,
       ).length
 
       const sessionsThisMonth = appointments.filter(
@@ -83,67 +92,50 @@ const OwnerDashboard = () => {
       )
 
       const completedSessions = sessionsThisMonth.filter(
-        (app) => new Date(`${app.date}T${app.time}`) < now && app.status !== "cancelled",
+        (app) => new Date(`${app.date}T${app.time}`) < now && app.status !== "cancelled" && app.status !== "declined",
       ).length
 
       const cancelledSessions = sessionsThisMonth.filter((app) => app.status === "cancelled").length
+      const declinedSessions = sessionsThisMonth.filter((app) => app.status === "declined").length
 
       const paidSessionsThisMonth = sessionsThisMonth.filter((app) => app.isPaid).length
       const monthlyRevenue = paidSessionsThisMonth * 50 // Assuming ₱50 per session
 
-      setMonthlyStats({
-        newClients: newClientsThisMonth,
-        completedSessions,
-        cancelledSessions,
-        revenue: monthlyRevenue,
-      })
-
+      // Update stats
       setStats({
         totalUsers: users.length,
-        totalClients: clients.length,
+        totalClients: trainees.length,
         totalTrainers: trainers.length,
         totalAppointments: appointments.length,
         totalEquipment: equipment.length,
         totalRevenue,
         monthlyRevenue,
-        equipmentStatus: {
-          available: availableEquipment.length,
-          maintenance: maintenanceEquipment.length,
-          outOfOrder: outOfOrderEquipment.length,
-        },
+        equipmentStatus,
       })
 
-      // Recent appointments (last 7 days)
-      const sevenDaysAgo = subDays(new Date(), 7)
-      const recentApps = appointments
-        .filter((app) => new Date(app.createdAt) > sevenDaysAgo)
-        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-        .slice(0, 5)
+      // Set maintenance equipment
+      setMaintenanceEquipment(maintenanceItems)
 
-      // Fetch client and trainer details for appointments
-      const appointmentsWithDetails = await Promise.all(
-        recentApps.map(async (app) => {
-          const clientResponse = await axios.get(`http://localhost:3001/users/${app.clientId}`)
-          const trainerResponse = await axios.get(`http://localhost:3001/users/${app.trainerId}`)
-          return {
-            ...app,
-            client: clientResponse.data,
-            trainer: trainerResponse.data,
-          }
-        }),
+      // Update monthly stats
+      setMonthlyStats({
+        newClients: newTraineesThisMonth,
+        completedSessions,
+        cancelledSessions,
+        declinedSessions,
+        revenue: monthlyRevenue,
+      })
+
+      // Set recent users
+      setRecentUsers(
+        users
+          .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+          .slice(0, 5),
       )
 
-      setRecentAppointments(appointmentsWithDetails)
-
-      // Recent users
-      const recentUsers = users.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 5)
-      setRecentUsers(recentUsers)
-
-      // Equipment in maintenance
-      setMaintenanceEquipment([...maintenanceEquipment, ...outOfOrderEquipment].slice(0, 5))
+      setLoading(false)
     } catch (error) {
       console.error("Error fetching dashboard data:", error)
-    } finally {
+      toast.error("Failed to load dashboard data")
       setLoading(false)
     }
   }
@@ -237,6 +229,14 @@ const OwnerDashboard = () => {
 
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
+                  <div className="h-4 w-4 rounded-full bg-orange-500"></div>
+                  <p className="text-sm font-medium">Declined Sessions</p>
+                </div>
+                <p className="text-sm font-bold">{monthlyStats.declinedSessions}</p>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
                   <div className="h-4 w-4 rounded-full bg-yellow-500"></div>
                   <p className="text-sm font-medium">Revenue</p>
                 </div>
@@ -244,7 +244,7 @@ const OwnerDashboard = () => {
               </div>
 
               <div className="pt-4">
-                <Button variant="outline" className="w-full" onClick={() => navigate("/owner/reports")}>
+                <Button variant="default" className="w-full" onClick={() => navigate("/owner/reports")}>
                   <BarChart className="mr-2 h-4 w-4" />
                   View Detailed Reports
                 </Button>
@@ -253,49 +253,6 @@ const OwnerDashboard = () => {
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Recent Appointments</CardTitle>
-            <CardDescription>Latest sessions booked in your gym</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {recentAppointments.length > 0 ? (
-                recentAppointments.map((appointment) => (
-                  <div key={appointment.id} className="flex items-center space-x-4 rounded-md border p-4">
-                    <div className="flex-1 space-y-1">
-                      <p className="text-sm font-medium leading-none">
-                        {appointment.client.name} with {appointment.trainer.name}
-                      </p>
-                      <div className="flex items-center text-sm text-muted-foreground">
-                        <Calendar className="mr-1 h-4 w-4" />
-                        {format(new Date(appointment.date), "MMMM d, yyyy")}
-                        <Clock className="ml-2 mr-1 h-4 w-4" />
-                        {format(new Date(`2000-01-01T${appointment.time}`), "h:mm a")}
-                      </div>
-                    </div>
-                    <Badge variant={appointment.isPaid ? "outline" : "secondary"}>
-                      {appointment.isPaid ? "Paid" : "Unpaid"}
-                    </Badge>
-                  </div>
-                ))
-              ) : (
-                <div className="flex items-center justify-center h-24">
-                  <p className="text-sm text-muted-foreground">No recent appointments</p>
-                </div>
-              )}
-
-              {recentAppointments.length > 0 && (
-                <Button variant="outline" className="w-full" onClick={() => navigate("/owner/appointments")}>
-                  View All Appointments
-                </Button>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <Card className="lg:col-span-1">
           <CardHeader>
             <CardTitle>Equipment Alerts</CardTitle>
@@ -314,6 +271,9 @@ const OwnerDashboard = () => {
                       <p className="text-sm text-muted-foreground">
                         {equipment.brand} {equipment.model}
                       </p>
+                      <p className="text-xs text-muted-foreground">
+                        Last maintenance: {format(new Date(equipment.lastMaintenance), "MMM d, yyyy")}
+                      </p>
                     </div>
                     <Badge variant={equipment.status === "out_of_order" ? "destructive" : "secondary"}>
                       {equipment.status === "out_of_order" ? "Out of Order" : "Maintenance"}
@@ -326,11 +286,17 @@ const OwnerDashboard = () => {
                 </div>
               )}
 
-              {maintenanceEquipment.length > 0 && (
-                <Button variant="outline" className="w-full" onClick={() => navigate("/owner/inventory")}>
-                  View All Equipment
+              <div className="flex gap-2">
+                {maintenanceEquipment.length > 0 && (
+                  <Button variant="default" className="flex-1" onClick={() => navigate("/owner/inventory")}>
+                    View All Equipment
+                  </Button>
+                )}
+                <Button variant="outline" className="flex-1" onClick={() => navigate("/owner/inventory?filter=maintenance")}>
+                  <Dumbbell className="mr-2 h-4 w-4" />
+                  Maintenance
                 </Button>
-              )}
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -338,77 +304,58 @@ const OwnerDashboard = () => {
         <Card className="lg:col-span-1">
           <CardHeader>
             <CardTitle>Recent Members</CardTitle>
-            <CardDescription>Latest users registered in your gym</CardDescription>
+            <CardDescription>New members in the last 7 days</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {recentUsers.filter((u) => u.role === "client").length > 0 ? (
-                recentUsers
-                  .filter((u) => u.role === "client")
-                  .slice(0, 4)
-                  .map((user) => (
-                    <div key={user.id} className="flex items-center space-x-4 rounded-md border p-4">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                        <Users className="h-5 w-5 text-primary" />
-                      </div>
-                      <div className="flex-1 space-y-1">
-                        <p className="text-sm font-medium leading-none">{user.name}</p>
-                        <p className="text-sm text-muted-foreground">{user.email}</p>
-                      </div>
-                      <Badge variant="outline">{format(new Date(user.createdAt), "MMM d")}</Badge>
+              {recentUsers.filter((u) => u.role === "trainee" && new Date(u.createdAt) > subDays(new Date(), 7)).length > 0 ? (
+                <>
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-2">
+                      <div className="h-2 w-2 rounded-full bg-primary"></div>
+                      <p className="text-sm font-medium">
+                        {recentUsers.filter((u) => u.role === "trainee" && new Date(u.createdAt) > subDays(new Date(), 7)).length} new members
+                      </p>
                     </div>
-                  ))
+                    <Badge variant="secondary" className="bg-primary/10 text-primary">Last 7 days</Badge>
+                  </div>
+                  <div className="space-y-3">
+                    {recentUsers
+                      .filter((u) => u.role === "trainee" && new Date(u.createdAt) > subDays(new Date(), 7))
+                      .slice(0, 4)
+                      .map((user) => (
+                        <div key={user.id} className="flex items-center space-x-4 rounded-lg border bg-card p-4 transition-colors hover:bg-accent/50">
+                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                            <Users className="h-5 w-5 text-primary" />
+                          </div>
+                          <div className="flex-1 space-y-1">
+                            <p className="text-sm font-medium leading-none">{user.name}</p>
+                            <p className="text-sm text-muted-foreground">{user.email}</p>
+                            <p className="text-xs text-muted-foreground">
+                              Joined {format(new Date(user.createdAt), "MMM d, h:mm a")}
+                            </p>
+                          </div>
+                          <Badge variant="outline" className="bg-background">{format(new Date(user.createdAt), "MMM d")}</Badge>
+                        </div>
+                      ))}
+                  </div>
+                </>
               ) : (
-                <div className="flex items-center justify-center h-24">
-                  <p className="text-sm text-muted-foreground">No recent members</p>
+                <div className="flex flex-col items-center justify-center h-32 space-y-2">
+                  <Users className="h-8 w-8 text-muted-foreground/50" />
+                  <p className="text-sm text-muted-foreground">No new members in the last 7 days</p>
                 </div>
               )}
 
-              {recentUsers.filter((u) => u.role === "client").length > 0 && (
-                <Button variant="outline" className="w-full" onClick={() => navigate("/owner/members")}>
+              <div className="flex gap-2 pt-2">
+                <Button variant="default" className="flex-1" onClick={() => navigate("/owner/members")}>
                   View All Members
                 </Button>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="lg:col-span-1">
-          <CardHeader>
-            <CardTitle>Quick Actions</CardTitle>
-            <CardDescription>Common tasks and actions</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 gap-4">
-              <Button className="w-full justify-start" onClick={() => navigate("/owner/members")}>
-                <Users className="mr-2 h-4 w-4" />
-                Manage Members
-              </Button>
-
-              <Button className="w-full justify-start" onClick={() => navigate("/owner/staff")}>
-                <Users className="mr-2 h-4 w-4" />
-                Manage Staff
-              </Button>
-
-              <Button className="w-full justify-start" onClick={() => navigate("/owner/inventory")}>
-                <ShoppingBag className="mr-2 h-4 w-4" />
-                Manage Inventory
-              </Button>
-
-              <Button className="w-full justify-start" onClick={() => navigate("/owner/payments")}>
-                <DollarSign className="mr-2 h-4 w-4" />
-                View Payments
-              </Button>
-
-              <Button className="w-full justify-start" onClick={() => navigate("/owner/reports")}>
-                <BarChart className="mr-2 h-4 w-4" />
-                Generate Reports
-              </Button>
-
-              <Button className="w-full justify-start" variant="outline">
-                <Activity className="mr-2 h-4 w-4" />
-                Business Analytics
-              </Button>
+                <Button variant="outline" className="flex-1" onClick={() => navigate("/owner/members?filter=recent")}>
+                  <Users className="mr-2 h-4 w-4" />
+                  Recent
+                </Button>
+              </div>
             </div>
           </CardContent>
         </Card>

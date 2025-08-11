@@ -2,13 +2,14 @@
   "users": [
     {
       "id": "1",
-      "name": "Admin User",
+      "name": "Admin Usero",
       "username": "admin",
       "email": "admin@gymfit.com",
       "password": "password123",
       "role": "admin",
       "avatar": "https://ui-avatars.com/api/?name=Admin+User&background=random",
-      "createdAt": "2023-01-01T00:00:00.000Z"
+      "createdAt": "2023-01-01T00:00:00.000Z",
+      "status": "active"
     },
     {
       "id": "6",
@@ -18,7 +19,8 @@
       "password": "password123",
       "role": "owner",
       "avatar": "https://ui-avatars.com/api/?name=Owner+User&background=random",
-      "createdAt": "2023-01-01T00:00:00.000Z"
+      "createdAt": "2023-01-01T00:00:00.000Z",
+      "status": "active"
     },
     {
       "id": "2",
@@ -26,9 +28,10 @@
       "username": "trainer",
       "email": "trainer@gymfit.com",
       "password": "password123",
-      "role": "trainer",
+      "role": "trainor",
       "avatar": "https://ui-avatars.com/api/?name=John+Trainer&background=random",
-      "createdAt": "2023-01-02T00:00:00.000Z"
+      "createdAt": "2023-01-02T00:00:00.000Z",
+      "status": "active"
     },
     {
       "id": "3",
@@ -36,9 +39,10 @@
       "username": "sarah",
       "email": "sarah@gymfit.com",
       "password": "password123",
-      "role": "trainer",
+      "role": "trainor",
       "avatar": "https://ui-avatars.com/api/?name=Sarah+Trainer&background=random",
-      "createdAt": "2023-01-03T00:00:00.000Z"
+      "createdAt": "2025-04-03T00:00:00.000Z",
+      "status": "active"
     },
     {
       "id": "4",
@@ -46,9 +50,10 @@
       "username": "client",
       "email": "client@gymfit.com",
       "password": "password123",
-      "role": "client",
+      "role": "trainee",
       "avatar": "https://ui-avatars.com/api/?name=Jane+Client&background=random",
-      "createdAt": "2023-01-04T00:00:00.000Z"
+      "createdAt": "2025-04-04T00:00:00.000Z",
+      "status": "active"
     },
     {
       "id": "5",
@@ -56,418 +61,270 @@
       "username": "mike",
       "email": "mike@gymfit.com",
       "password": "password123",
-      "role": "client",
+      "role": "trainee",
       "avatar": "https://ui-avatars.com/api/?name=Mike+Client&background=random",
-      "createdAt": "2023-01-05T00:00:00.000Z"
+      "createdAt": "2025-04-05T00:00:00.000Z",
+      "status": "active"
+    },
+    {
+      "id": "e6df",
+      "firstName": "Juan",
+      "middleName": "",
+      "lastName": "Dela Cruz",
+      "username": "juan",
+      "email": "juan@gmail.com",
+      "password": "JuanD@2021",
+      "confirmPassword": "JuanD@2021",
+      "role": "trainee",
+      "birthday": "2002-12-23",
+      "mobileNumber": "09172154879",
+      "address": {
+        "street": "Sitio Maulawin",
+        "barangay": "Kabulusan",
+        "city": "QUEZON CITY",
+        "province": "Laguna",
+        "zipCode": "4017"
+      },
+      "idImage": "data:image/jpeg;base64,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",
+      "name": "Juan Dela Cruz",
+      "status": "active",
+      "avatar": "https://ui-avatars.com/api/?name=Juan%20Dela%20Cruz&background=random",
+      "createdAt": "2025-04-22T14:54:32.873Z"
     }
   ],
-  "appointments": [
-    {
-      "id": "1",
-      "clientId": "4",
-      "trainerId": "2",
-      "date": "2025-04-15",
-      "time": "10:00:00",
-      "type": "Personal Training",
-      "status": "scheduled",
-      "isPaid": true,
-      "paidAt": "2025-04-10T14:30:00.000Z",
-      "notes": "Focus on upper body",
-      "createdAt": "2025-04-01T10:00:00.000Z"
-    },
-    {
-      "id": "2",
-      "clientId": "4",
-      "trainerId": "2",
-      "date": "2025-04-20",
-      "time": "11:00:00",
-      "type": "Personal Training",
-      "status": "cancelled",
-      "isPaid": false,
-      "notes": "Lower body workout",
-      "createdAt": "2025-04-02T11:00:00.000Z"
-    },
-    {
-      "id": "3",
-      "clientId": "5",
-      "trainerId": "3",
-      "date": "2025-04-16",
-      "time": "14:00:00",
-      "type": "Personal Training",
-      "status": "scheduled",
-      "isPaid": true,
-      "paidAt": "2025-04-10T15:30:00.000Z",
-      "notes": "Cardio session",
-      "createdAt": "2025-04-03T14:00:00.000Z"
-    },
-    {
-      "id": "4",
-      "clientId": "5",
-      "trainerId": "2",
-      "date": "2025-04-10",
-      "time": "09:00:00",
-      "type": "Personal Training",
-      "status": "cancelled",
-      "isPaid": false,
-      "notes": "Cancelled by client",
-      "createdAt": "2025-04-01T09:00:00.000Z"
-    },
-    {
-      "id": "5",
-      "clientId": "4",
-      "trainerId": "3",
-      "date": "2025-04-05",
-      "time": "16:00:00",
-      "type": "Personal Training",
-      "status": "scheduled",
-      "isPaid": true,
-      "paidAt": "2025-04-01T16:30:00.000Z",
-      "notes": "Completed session",
-      "createdAt": "2025-03-30T16:00:00.000Z"
-    },
-    {
-      "id": "e736",
-      "trainerId": "2",
-      "date": "2025-04-10",
-      "time": "14:00:00",
-      "type": "Personal Training",
-      "notes": "",
-      "status": "cancelled",
-      "clientId": "4",
-      "isPaid": false,
-      "createdAt": "2025-04-09T08:21:17.872Z"
-    },
-    {
-      "id": "e3d3",
-      "trainerId": "2",
-      "date": "2025-04-10",
-      "time": "15:00:00",
-      "type": "Personal Training",
-      "notes": "",
-      "status": "scheduled",
-      "clientId": "4",
-      "isPaid": true,
-      "createdAt": "2025-04-10T01:54:01.762Z",
-      "paidAt": "2025-04-10T01:54:14.840Z"
-    },
-    {
-      "id": "3d91",
-      "trainerId": "2",
-      "date": "2025-04-11",
-      "time": "17:00:00",
-      "type": "Personal Training",
-      "notes": "",
-      "status": "scheduled",
-      "clientId": "4",
-      "isPaid": true,
-      "createdAt": "2025-04-11T08:36:17.592Z",
-      "paidAt": "2025-04-11T08:37:13.833Z"
-    }
-  ],
+  "signup-requests": [],
+  "appointments": [],
   "conversations": [
     {
-      "id": "58bc",
+      "id": "6bb0",
       "participants": [
-        "4",
-        "2"
+        "2",
+        "5"
       ],
-      "lastMessage": "hi",
-      "lastMessageTime": "2025-04-10T04:06:55.960Z",
-      "createdAt": "2025-04-09T10:10:25.079Z"
+      "lastMessage": "hello",
+      "lastMessageTime": "2025-08-11T14:31:15.315Z",
+      "createdAt": "2025-08-11T13:31:24.545Z"
     }
   ],
   "messages": [
     {
-      "id": "1",
-      "conversationId": "1",
-      "senderId": "4",
-      "content": "Hi John, what time is our session tomorrow?",
-      "isRead": true,
-      "timestamp": "2025-04-09T18:30:00.000Z"
-    },
-    {
-      "id": "2",
-      "conversationId": "1",
+      "id": "52ee",
+      "conversationId": "6bb0",
       "senderId": "2",
-      "content": "Hello Jane, we're scheduled for 10 AM. Looking forward to it!",
-      "isRead": true,
-      "timestamp": "2025-04-09T18:35:00.000Z"
-    },
-    {
-      "id": "3",
-      "conversationId": "1",
-      "senderId": "4",
-      "content": "Perfect, see you then!",
-      "isRead": true,
-      "timestamp": "2025-04-09T18:40:00.000Z"
-    },
-    {
-      "id": "4",
-      "conversationId": "2",
-      "senderId": "5",
-      "content": "Sarah, I'll bring my own yoga mat for tomorrow's session",
-      "isRead": true,
-      "timestamp": "2025-04-08T17:45:00.000Z"
-    },
-    {
-      "id": "5",
-      "conversationId": "2",
-      "senderId": "3",
-      "content": "That's great, Mike! We'll focus on flexibility tomorrow.",
-      "isRead": true,
-      "timestamp": "2025-04-08T17:50:00.000Z"
-    },
-    {
-      "id": "6",
-      "conversationId": "3",
-      "senderId": "4",
-      "content": "Can I get a receipt for my last payment?",
-      "isRead": true,
-      "timestamp": "2025-04-07T14:20:00.000Z"
-    },
-    {
-      "id": "7",
-      "conversationId": "3",
-      "senderId": "1",
-      "content": "Of course, Jane. I'll email it to you right away.",
-      "isRead": true,
-      "timestamp": "2025-04-07T14:25:00.000Z"
-    },
-    {
-      "id": "5b3b",
-      "conversationId": "1",
-      "senderId": "2",
-      "content": "hey pretty",
-      "isRead": true,
-      "timestamp": "2025-04-09T08:22:05.394Z"
-    },
-    {
-      "id": "c3cf",
-      "conversationId": "1",
-      "senderId": "4",
-      "content": "hey",
-      "isRead": true,
-      "timestamp": "2025-04-09T09:57:44.894Z"
-    },
-    {
-      "id": "0d8f",
-      "conversationId": "1",
-      "senderId": "2",
-      "content": "what's up?",
-      "isRead": true,
-      "timestamp": "2025-04-09T10:01:52.775Z"
-    },
-    {
-      "id": "557a",
-      "conversationId": "1",
-      "senderId": "4",
       "content": "hello",
       "isRead": true,
-      "timestamp": "2025-04-09T10:02:12.158Z"
+      "timestamp": "2025-08-11T13:31:28.511Z"
     },
     {
-      "id": "30a6",
-      "conversationId": "58bc",
-      "senderId": "4",
-      "content": "hey ",
+      "id": "eccc",
+      "conversationId": "6bb0",
+      "senderId": "5",
+      "content": "hello",
       "isRead": true,
-      "timestamp": "2025-04-09T10:10:30.511Z"
+      "timestamp": "2025-08-11T13:31:36.947Z"
     },
     {
-      "id": "4a53",
-      "conversationId": "58bc",
+      "id": "7fba",
+      "conversationId": "6bb0",
       "senderId": "2",
-      "content": "what's up?",
+      "content": "hey",
       "isRead": true,
-      "timestamp": "2025-04-09T10:11:02.823Z"
+      "timestamp": "2025-08-11T13:31:45.372Z"
     },
     {
-      "id": "7df3",
-      "conversationId": "58bc",
-      "senderId": "4",
-      "content": "are you available at 3pm tomorrow?",
-      "isRead": true,
-      "timestamp": "2025-04-09T10:12:13.879Z"
-    },
-    {
-      "id": "1cc8",
-      "conversationId": "58bc",
+      "id": "d1a0",
+      "conversationId": "6bb0",
       "senderId": "2",
-      "content": "yes",
+      "content": "hello",
       "isRead": true,
-      "timestamp": "2025-04-09T10:12:40.054Z"
+      "timestamp": "2025-08-11T13:31:57.659Z"
     },
     {
-      "id": "7f16",
-      "conversationId": "58bc",
-      "senderId": "4",
-      "content": "weh?",
+      "id": "a44f",
+      "conversationId": "6bb0",
+      "senderId": "5",
+      "content": "yo",
       "isRead": true,
-      "timestamp": "2025-04-10T01:05:33.701Z"
+      "timestamp": "2025-08-11T13:34:05.724Z"
     },
     {
-      "id": "8607",
-      "conversationId": "58bc",
-      "senderId": "4",
-      "content": "hello?",
+      "id": "62f6",
+      "conversationId": "6bb0",
+      "senderId": "5",
+      "content": "hey'",
       "isRead": true,
-      "timestamp": "2025-04-10T01:11:44.612Z"
+      "timestamp": "2025-08-11T13:34:13.910Z"
     },
     {
-      "id": "e46e",
-      "conversationId": "58bc",
+      "id": "ae15",
+      "conversationId": "6bb0",
       "senderId": "2",
-      "content": "mamaya in game",
+      "content": "yo",
       "isRead": true,
-      "timestamp": "2025-04-10T01:12:04.635Z"
+      "timestamp": "2025-08-11T13:34:26.711Z"
     },
     {
-      "id": "5f7a",
-      "conversationId": "58bc",
+      "id": "902e",
+      "conversationId": "6bb0",
       "senderId": "2",
-      "content": "ok na",
+      "content": "try",
       "isRead": true,
-      "timestamp": "2025-04-10T01:57:19.778Z"
+      "timestamp": "2025-08-11T13:58:18.420Z"
     },
     {
-      "id": "3371",
-      "conversationId": "58bc",
-      "senderId": "4",
-      "content": "wala na tampo na ako",
+      "id": "60fc",
+      "conversationId": "6bb0",
+      "senderId": "5",
+      "content": "hey",
       "isRead": true,
-      "timestamp": "2025-04-10T01:57:32.330Z"
+      "timestamp": "2025-08-11T13:58:59.601Z"
     },
     {
-      "id": "2d34",
-      "conversationId": "58bc",
+      "id": "8dee",
+      "conversationId": "6bb0",
+      "senderId": "5",
+      "content": "try",
+      "isRead": true,
+      "timestamp": "2025-08-11T13:59:08.154Z"
+    },
+    {
+      "id": "3bc5",
+      "conversationId": "6bb0",
       "senderId": "2",
-      "content": "sorry na",
+      "content": "sir",
       "isRead": true,
-      "timestamp": "2025-04-10T01:57:43.874Z"
+      "timestamp": "2025-08-11T14:05:32.121Z"
     },
     {
-      "id": "5f10",
-      "conversationId": "58bc",
-      "senderId": "4",
-      "content": "hmp",
-      "isRead": true,
-      "timestamp": "2025-04-10T01:57:47.746Z"
-    },
-    {
-      "id": "ee4e",
-      "conversationId": "58bc",
+      "id": "46ee",
+      "conversationId": "6bb0",
       "senderId": "2",
-      "content": "uy",
+      "content": "sir",
       "isRead": true,
-      "timestamp": "2025-04-10T01:59:05.258Z"
+      "timestamp": "2025-08-11T14:05:38.368Z"
     },
     {
-      "id": "a0e7",
-      "conversationId": "58bc",
-      "senderId": "4",
-      "content": "gusto ko jabee",
-      "isRead": true,
-      "timestamp": "2025-04-10T01:59:15.298Z"
-    },
-    {
-      "id": "e10a",
-      "conversationId": "58bc",
+      "id": "649a",
+      "conversationId": "6bb0",
       "senderId": "2",
-      "content": "anla wala akoong pera",
+      "content": "hello",
       "isRead": true,
-      "timestamp": "2025-04-10T01:59:20.730Z"
+      "timestamp": "2025-08-11T14:05:43.866Z"
     },
     {
-      "id": "d41f",
-      "conversationId": "58bc",
-      "senderId": "4",
-      "content": "eeeeh",
+      "id": "9d29",
+      "conversationId": "6bb0",
+      "senderId": "5",
+      "content": "what",
       "isRead": true,
-      "timestamp": "2025-04-10T01:59:26.139Z"
+      "timestamp": "2025-08-11T14:05:53.080Z"
     },
     {
-      "id": "fa5c",
-      "conversationId": "58bc",
+      "id": "12e0",
+      "conversationId": "6bb0",
       "senderId": "2",
-      "content": "arte mo",
+      "content": "aa",
       "isRead": true,
-      "timestamp": "2025-04-10T01:59:31.466Z"
+      "timestamp": "2025-08-11T14:06:05.311Z"
     },
     {
-      "id": "588a",
-      "conversationId": "58bc",
+      "id": "8551",
+      "conversationId": "6bb0",
       "senderId": "2",
-      "content": "hi",
+      "content": "asdas",
       "isRead": true,
-      "timestamp": "2025-04-10T04:06:55.920Z"
+      "timestamp": "2025-08-11T14:06:13.529Z"
+    },
+    {
+      "id": "20d3",
+      "conversationId": "6bb0",
+      "senderId": "5",
+      "content": "adasd",
+      "isRead": true,
+      "timestamp": "2025-08-11T14:06:16.828Z"
+    },
+    {
+      "id": "4005",
+      "conversationId": "6bb0",
+      "senderId": "2",
+      "content": "adsa",
+      "isRead": true,
+      "timestamp": "2025-08-11T14:07:53.463Z"
+    },
+    {
+      "id": "94c2",
+      "conversationId": "6bb0",
+      "senderId": "2",
+      "content": "hey n",
+      "isRead": true,
+      "timestamp": "2025-08-11T14:09:57.225Z"
+    },
+    {
+      "id": "d5cc",
+      "conversationId": "6bb0",
+      "senderId": "2",
+      "content": "yo",
+      "isRead": true,
+      "timestamp": "2025-08-11T14:10:04.383Z"
+    },
+    {
+      "id": "b071",
+      "conversationId": "6bb0",
+      "senderId": "2",
+      "content": "test",
+      "isRead": true,
+      "timestamp": "2025-08-11T14:16:46.275Z"
+    },
+    {
+      "id": "00c9",
+      "conversationId": "6bb0",
+      "senderId": "2",
+      "content": "hey",
+      "isRead": true,
+      "timestamp": "2025-08-11T14:16:52.082Z"
+    },
+    {
+      "id": "bb53",
+      "conversationId": "6bb0",
+      "senderId": "2",
+      "content": "yo",
+      "isRead": true,
+      "timestamp": "2025-08-11T14:16:56.511Z"
+    },
+    {
+      "id": "dd3a",
+      "conversationId": "6bb0",
+      "senderId": "2",
+      "content": "yo",
+      "isRead": true,
+      "timestamp": "2025-08-11T14:17:03.842Z"
+    },
+    {
+      "id": "9853",
+      "conversationId": "6bb0",
+      "senderId": "5",
+      "content": "hello",
+      "isRead": true,
+      "timestamp": "2025-08-11T14:17:16.488Z"
+    },
+    {
+      "id": "e220",
+      "conversationId": "6bb0",
+      "senderId": "2",
+      "content": "working?",
+      "isRead": true,
+      "timestamp": "2025-08-11T14:31:08.423Z"
+    },
+    {
+      "id": "6d78",
+      "conversationId": "6bb0",
+      "senderId": "5",
+      "content": "i think so",
+      "isRead": true,
+      "timestamp": "2025-08-11T14:31:15.315Z"
     }
   ],
-  "notifications": [
-    {
-      "id": "1",
-      "userId": "4",
-      "type": "appointment_reminder",
-      "message": "Reminder: You have a session with John Trainer tomorrow at 10:00 AM",
-      "isRead": true,
-      "createdAt": "2025-04-09T10:00:00.000Z"
-    },
-    {
-      "id": "2",
-      "userId": "2",
-      "type": "new_appointment",
-      "message": "Jane Client has booked a session with you on April 20 at 11:00 AM",
-      "isRead": true,
-      "createdAt": "2025-04-02T11:05:00.000Z"
-    },
-    {
-      "id": "3",
-      "userId": "5",
-      "type": "payment_confirmation",
-      "message": "Your payment for the session on April 16 has been received",
-      "isRead": false,
-      "createdAt": "2025-04-10T15:35:00.000Z"
-    },
-    {
-      "id": "4",
-      "userId": "3",
-      "type": "cancelled_appointment",
-      "message": "Mike Client has cancelled the session scheduled for April 10",
-      "isRead": true,
-      "createdAt": "2025-04-08T09:15:00.000Z"
-    },
-    {
-      "id": "74a2",
-      "userId": "2",
-      "type": "cancelled_appointment",
-      "message": "Appointment for 2025-04-20 at 11:00:00 has been cancelled",
-      "isRead": true,
-      "createdAt": "2025-04-10T01:10:02.220Z"
-    },
-    {
-      "id": "476d",
-      "userId": "2",
-      "type": "cancelled_appointment",
-      "message": "Appointment for 2025-04-10 at 14:00:00 has been cancelled",
-      "isRead": true,
-      "createdAt": "2025-04-10T01:53:35.204Z"
-    },
-    {
-      "id": "8d6d",
-      "userId": "2",
-      "type": "new_appointment",
-      "message": "New appointment booked for 2025-04-10 at 15:00:00",
-      "isRead": true,
-      "createdAt": "2025-04-10T01:54:01.777Z"
-    },
-    {
-      "id": "90a1",
-      "userId": "2",
-      "type": "new_appointment",
-      "message": "New appointment booked for 2025-04-11 at 17:00:00",
-      "isRead": true,
-      "createdAt": "2025-04-11T08:36:17.609Z"
-    }
-  ],
+  "notifications": [],
   "equipment": [
     {
       "id": "1",
@@ -501,20 +358,26 @@
       "model": "Flat Utility Bench",
       "serialNumber": "RG-FUB-67890",
       "purchaseDate": "2023-02-10",
-      "status": "maintenance",
-      "lastMaintenance": "2025-04-05",
+      "status": "available",
+      "lastMaintenance": "2025-04-22T01:59:14.069Z",
       "maintenanceLogs": [
         {
           "id": "2",
           "description": "Padding replacement",
           "performedBy": "1",
           "timestamp": "2025-04-05T14:00:00.000Z"
+        },
+        {
+          "id": "1745287154068",
+          "description": "removed rust for better lubrication",
+          "performedBy": "1",
+          "timestamp": "2025-04-22T01:59:14.068Z"
         }
       ],
       "notes": "Needs new padding",
       "addedBy": "1",
       "createdAt": "2023-02-10T14:00:00.000Z",
-      "updatedAt": "2025-04-11T08:40:24.241Z",
+      "updatedAt": "2025-04-22T01:59:14.069Z",
       "purchasePrice": "4300"
     },
     {
@@ -526,19 +389,25 @@
       "serialNumber": "HS-RH-54321",
       "purchaseDate": "2023-03-05",
       "status": "available",
-      "lastMaintenance": "2025-02-15",
+      "lastMaintenance": "2025-04-22T14:48:46.797Z",
       "maintenanceLogs": [
         {
           "id": "3",
           "description": "Cleaning and inspection",
           "performedBy": "1",
           "timestamp": "2025-02-15T11:00:00.000Z"
+        },
+        {
+          "id": "1745333326797",
+          "description": "Replaced rubber",
+          "performedBy": "6",
+          "timestamp": "2025-04-22T14:48:46.797Z"
         }
       ],
       "notes": "Complete set 5-50 lbs",
       "addedBy": "1",
       "createdAt": "2023-03-05T11:00:00.000Z",
-      "updatedAt": "2025-04-11T08:40:38.336Z",
+      "updatedAt": "2025-04-22T14:48:46.797Z",
       "purchasePrice": "5000"
     },
     {

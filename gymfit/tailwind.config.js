@@ -12,38 +12,39 @@ export default {
       },
       extend: {
         colors: {
-          border: "hsl(var(--border))",
-          input: "hsl(var(--input))",
-          ring: "hsl(var(--ring))",
-          background: "hsl(var(--background))",
-          foreground: "hsl(var(--foreground))",
+          border: "#bdbdbd",
+          input: "#bdbdbd",
+          ring: "#e53935",
+          background: "#fff",
+          foreground: "#111111",
           primary: {
-            DEFAULT: "hsl(var(--primary))",
-            foreground: "hsl(var(--primary-foreground))",
+            DEFAULT: "#e53935",
+            dark: "#b71c1c",
+            foreground: "#fff",
           },
           secondary: {
-            DEFAULT: "hsl(var(--secondary))",
-            foreground: "hsl(var(--secondary-foreground))",
+            DEFAULT: "#bdbdbd",
+            foreground: "#111111",
           },
           destructive: {
-            DEFAULT: "hsl(var(--destructive))",
-            foreground: "hsl(var(--destructive-foreground))",
+            DEFAULT: "#b71c1c",
+            foreground: "#fff",
           },
           muted: {
-            DEFAULT: "hsl(var(--muted))",
-            foreground: "hsl(var(--muted-foreground))",
+            DEFAULT: "#bdbdbd",
+            foreground: "#757575",
           },
           accent: {
-            DEFAULT: "hsl(var(--accent))",
-            foreground: "hsl(var(--accent-foreground))",
+            DEFAULT: "#bdbdbd",
+            foreground: "#111111",
           },
           popover: {
-            DEFAULT: "hsl(var(--popover))",
-            foreground: "hsl(var(--popover-foreground))",
+            DEFAULT: "#fff",
+            foreground: "#111111",
           },
           card: {
-            DEFAULT: "hsl(var(--card))",
-            foreground: "hsl(var(--card-foreground))",
+            DEFAULT: "#fff",
+            foreground: "#111111",
           },
           sidebar: {
             DEFAULT: "hsl(var(--sidebar))",
@@ -79,4 +80,3 @@ export default {
     },
     plugins: [require("tailwindcss-animate")],
   }
-  
