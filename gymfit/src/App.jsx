@@ -10,12 +10,13 @@ import DashboardLayout from "./layouts/DashboardLayout"
 // Pages
 import Login from "./pages/Login"
 import Register from "./pages/Register"
+import Chat from "./pages/shared/Chat"
+import Profile from "./pages/shared/Profile"
+import Settings from "./pages/shared/Settings"
 import ClientDashboard from "./pages/client/Dashboard"
 import ClientSchedule from "./pages/client/Schedule"
-import ClientChat from "./pages/client/Chat"
 import TrainerDashboard from "./pages/trainer/Dashboard"
 import TrainerSchedule from "./pages/trainer/Schedule"
-import TrainerChat from "./pages/trainer/Chat"
 import AdminDashboard from "./pages/admin/Dashboard"
 import AdminUsers from "./pages/admin/Users"
 import AdminInventory from "./pages/admin/Inventory"
@@ -28,7 +29,6 @@ import OwnerStaff from "./pages/owner/Staff"
 import OwnerInventory from "./pages/owner/Inventory"
 import OwnerPayments from "./pages/owner/Payments"
 import OwnerReports from "./pages/owner/Reports"
-import OwnerChat from "./pages/owner/Chat"
 
 // Protected Route Component
 const ProtectedRoute = ({ children, allowedRoles }) => {
@@ -101,7 +101,7 @@ function App() {
         >
           <Route path="dashboard" element={<ClientDashboard />} />
           <Route path="schedule" element={<ClientSchedule />} />
-          <Route path="chat" element={<ClientChat />} />
+          <Route path="chat" element={<Chat />} />
         </Route>
 
         {/* Trainer Routes */}
@@ -115,7 +115,7 @@ function App() {
         >
           <Route path="dashboard" element={<TrainerDashboard />} />
           <Route path="schedule" element={<TrainerSchedule />} />
-          <Route path="chat" element={<TrainerChat />} />
+          <Route path="chat" element={<Chat />} />
         </Route>
 
         {/* Admin Routes */}
@@ -129,10 +129,12 @@ function App() {
         >
           <Route path="dashboard" element={<AdminDashboard />} />
           <Route path="users" element={<AdminUsers />} />
+          <Route path="users/:id" element={<AdminUsers />} />
           <Route path="inventory" element={<AdminInventory />} />
           <Route path="payments" element={<AdminPayments />} />
           <Route path="signup-requests" element={<SignUpRequests />} />
           <Route path="reports" element={<AdminReports />} />
+          <Route path="chat" element={<Chat />} />
         </Route>
 
         {/* Owner Routes */}
@@ -149,8 +151,20 @@ function App() {
           <Route path="staff" element={<OwnerStaff />} />
           <Route path="inventory" element={<OwnerInventory />} />
           <Route path="payments" element={<OwnerPayments />} />
-          <Route path="chat" element={<OwnerChat />} />
+          <Route path="chat" element={<Chat />} />
           <Route path="reports" element={<OwnerReports />} />
+        </Route>
+
+        {/* Shared routes for every signed-in role */}
+        <Route
+          element={
+            <ProtectedRoute>
+              <DashboardLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/settings" element={<Settings />} />
         </Route>
 
         {/* Default redirect */}

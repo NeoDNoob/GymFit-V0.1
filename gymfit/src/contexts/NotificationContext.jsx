@@ -2,6 +2,8 @@
 
 import { createContext, useContext, useState, useEffect, useRef } from "react"
 import axios from "axios"
+import { useLiveUpdates } from "../hooks/use-live-updates"
+import { useLocation } from "react-router-dom"
 import { toast } from "sonner"
 import { useAuth } from "./AuthContext"
 
@@ -12,59 +14,59 @@ export const useNotifications = () => useContext(NotificationContext)
 export const NotificationProvider = ({ children }) => {
   const { user } = useAuth()
   const [notifications, setNotifications] = useState([])
-  const [unreadCount, setUnreadCount] = useState(0)
+  const unreadCount = notifications.filter((n) => !n.isRead).length
+  const { pathname } = useLocation()
+  const seenIds = useRef(null) // ids from the last poll; a ref, so the interval never reads stale state
   const [loading, setLoading] = useState(true)
   const pollingInterval = useRef(null)
 
   useEffect(() => {
-    if (user) {
-      fetchNotifications()
+    seenIds.current = null
+    setNotifications([])
+    if (!user) return
 
-      // Set up polling for new notifications
-      pollingInterval.current = setInterval(fetchNotifications, 10000) // Check every 10 seconds
+    fetchNotifications()
+    pollingInterval.current = setInterval(fetchNotifications, 10000) // Check every 10 seconds
+    return () => clearInterval(pollingInterval.current)
+  }, [user?.id])
 
-      return () => clearInterval(pollingInterval.current)
-    }
-  }, [user])
-
-  const fetchNotifications = async (silent = true) => {
+  const fetchNotifications = async () => {
     if (!user) return
 
     try {
-      if (!silent) setLoading(true)
-
       const response = await axios.get(
         `http://localhost:3001/notifications?userId=${user.id}&_sort=createdAt&_order=desc`,
       )
+      const list = response.data
 
-      // Only update state if there are changes
-      if (JSON.stringify(response.data) !== JSON.stringify(notifications)) {
-        const previousUnreadCount = unreadCount
-        const newNotifications = response.data
-        const newUnreadCount = newNotifications.filter((notif) => !notif.isRead).length
-
-        setNotifications(newNotifications)
-        setUnreadCount(newUnreadCount)
-
-        // If there are new unread notifications, show a toast
-        if (newUnreadCount > previousUnreadCount && previousUnreadCount > 0) {
-          const newUnreadNotifications = newNotifications.filter(
-            (notif) => !notif.isRead && !notifications.some((n) => n.id === notif.id),
-          )
-
-          if (newUnreadNotifications.length > 0) {
-            toast.info(
-              `You have ${newUnreadNotifications.length} new notification${newUnreadNotifications.length > 1 ? "s" : ""}`,
-            )
-          }
-        }
+      if (seenIds.current) {
+        const fresh = list.filter((n) => !n.isRead && !seenIds.current.has(n.id)).length
+        if (fresh > 0) toast.info(`You have ${fresh} new notification${fresh > 1 ? "s" : ""}`)
       }
+      seenIds.current = new Set(list.map((n) => n.id))
+
+      setNotifications((prev) => (JSON.stringify(prev) === JSON.stringify(list) ? prev : list))
     } catch (error) {
       console.error("Error fetching notifications:", error)
     } finally {
-      if (!silent) setLoading(false)
+      setLoading(false)
     }
   }
+
+  // Opening the Schedule page clears a trainee's schedule badge
+  useEffect(() => {
+    if (pathname !== "/client/schedule") return
+    const unread = notifications.filter((n) => !n.isRead && n.type.startsWith("session_"))
+    if (unread.length === 0) return
+
+    const ids = new Set(unread.map((n) => n.id))
+    setNotifications((prev) => prev.map((n) => (ids.has(n.id) ? { ...n, isRead: true } : n)))
+    Promise.all(
+      unread.map((n) => axios.patch(`http://localhost:3001/notifications/${n.id}`, { isRead: true })),
+    ).catch((error) => console.error("Error clearing badge:", error))
+  }, [pathname, notifications])
+
+  useLiveUpdates(() => fetchNotifications())
 
   const markAsRead = async (notificationId) => {
     try {
@@ -73,9 +75,7 @@ export const NotificationProvider = ({ children }) => {
       })
 
       // Update local state
-      setNotifications(notifications.map((notif) => (notif.id === notificationId ? { ...notif, isRead: true } : notif)))
-
-      setUnreadCount((prev) => Math.max(0, prev - 1))
+      setNotifications((prev) => prev.map((n) => (n.id === notificationId ? { ...n, isRead: true } : n)))
     } catch (error) {
       console.error("Error marking notification as read:", error)
       toast.error("Failed to update notification")
@@ -95,9 +95,7 @@ export const NotificationProvider = ({ children }) => {
       )
 
       // Update local state
-      setNotifications(notifications.map((notif) => ({ ...notif, isRead: true })))
-
-      setUnreadCount(0)
+      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })))
       toast.success("All notifications marked as read")
     } catch (error) {
       console.error("Error marking all notifications as read:", error)

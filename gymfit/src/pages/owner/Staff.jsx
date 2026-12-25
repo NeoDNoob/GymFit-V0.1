@@ -317,7 +317,7 @@ const OwnerStaff = () => {
                       </div>
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
                         <Clock className="h-4 w-4" />
-                        Today's Sessions: {getTodaySessions ? getTodaySessions(member.id).length : 0}
+                        Today's Sessions: {getTodaySessions(member.id).scheduled}
                       </div>
                     </div>
                   ))

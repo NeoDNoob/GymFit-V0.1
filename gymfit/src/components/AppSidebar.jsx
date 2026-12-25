@@ -1,6 +1,12 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
+import axios from "axios";
+import { useLiveUpdates } from "@/hooks/use-live-updates";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { useChat } from "@/contexts/ChatContext";
+import { useSchedule } from "@/contexts/ScheduleContext";
+import { useNotifications } from "@/contexts/NotificationContext";
+import { startsInFuture } from "@/lib/schedule";
 import {
   LayoutDashboard,
   Users,
@@ -21,7 +27,36 @@ import { cn } from "@/lib/utils";
 
 export function AppSidebar({ isCollapsed, onCollapse }) {
   const { user } = useAuth();
+  const { totalUnread = 0 } = useChat() || {};
   const location = useLocation();
+  const { appointments = [] } = useSchedule() || {};
+  const { notifications = [] } = useNotifications() || {};
+  const [signUps, setSignUps] = useState(0);
+  const role = user?.role?.toLowerCase();
+
+  const loadSignUps = () => {
+    if (role !== "admin") return;
+    axios
+        .get("http://localhost:3001/signup-requests")
+        .then((res) => setSignUps(res.data.length))
+        .catch((error) => console.error("Error counting sign-ups:", error));
+  };
+
+  useLiveUpdates(loadSignUps);
+
+  useEffect(() => {
+    loadSignUps();
+    const timer = setInterval(loadSignUps, 10000);
+    return () => clearInterval(timer);
+  }, [role, location.pathname]);
+
+  // Trainers: requests waiting for an answer. Trainees: unread schedule updates.
+  const scheduleCount =
+    role === "trainer" || role === "trainor"
+      ? appointments.filter((a) => a.status === "pending" && startsInFuture(a)).length
+      : notifications.filter((n) => !n.isRead && n.type.startsWith("session_")).length;
+
+  const badges = { Chat: totalUnread, Schedule: scheduleCount, "Sign-up Requests": signUps };
 
   // Navigation items based on user role
   const getNavItems = (role) => {
@@ -71,6 +106,16 @@ export function AppSidebar({ isCollapsed, onCollapse }) {
               },
             ],
           },
+          {
+            title: "Communication",
+            items: [
+              {
+                title: "Chat",
+                href: "/admin/chat",
+                icon: MessageSquare,
+              },
+            ],
+          },
         ];
       case "trainer":
       case "trainor":
@@ -97,12 +142,12 @@ export function AppSidebar({ isCollapsed, onCollapse }) {
                 title: "Chat",
                 href: "/trainer/chat",
                 icon: MessageSquare,
-                disabled: true,
               },
             ],
           },
         ];
       case "trainee":
+      case "client":
         return [
           {
             title: "Main",
@@ -172,6 +217,16 @@ export function AppSidebar({ isCollapsed, onCollapse }) {
               },
             ],
           },
+          {
+            title: "Communication",
+            items: [
+              {
+                title: "Chat",
+                href: "/owner/chat",
+                icon: MessageSquare,
+              },
+            ],
+          },
         ];
       default:
         return [
@@ -194,17 +249,18 @@ export function AppSidebar({ isCollapsed, onCollapse }) {
   return (
     <div className="h-full w-full border-r bg-background">
       <div className="flex h-full flex-col">
-        <div className="h-16 flex items-center px-6" style={{ backgroundColor: '#dc2626' }}>
+        <div className="h-16 flex items-center px-4" style={{ backgroundColor: '#dc2626' }}>
           <div className="flex items-center gap-3 w-full justify-between">
             <div className="flex items-center w-full justify-center">
-              <div className="relative flex flex-col items-center w-full">
+              <div className="relative flex items-center justify-center gap-3 w-full">
                 <img
                   src="/_logo.png"
                   alt="GymFit"
                   className={cn(
-                    `object-contain rounded-full bg-background transition-all duration-300 ${isCollapsed ? 'w-8 h-8' : 'w-14 h-14'}`
+                    `object-contain rounded-full bg-background transition-all duration-300 ${isCollapsed ? 'w-8 h-8' : 'w-10 h-10'}`
                   )}
                 />
+                {!isCollapsed && <span className="text-lg font-bold text-white">GymFit</span>}
               </div>
             </div>
           </div>
@@ -217,20 +273,30 @@ export function AppSidebar({ isCollapsed, onCollapse }) {
                   {group.title}
                 </div>
               )}
-              <div className="space-y-2">
+              <div className="space-y-1">
                 {group.items.map((item) => (
                   <Link
                     key={item.title}
                     to={item.href}
                     className={cn(
-                      "flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors",
+                      "relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors",
                       location.pathname === item.href
-                        ? "bg-muted text-foreground"
+                        ? "bg-primary/10 font-semibold text-primary"
                         : "hover:bg-accent hover:text-accent-foreground"
                     )}
                   >
                     <item.icon className="h-4 w-4 text-red-600" />
-                    {!isCollapsed && <span>{item.title}</span>}
+                    {!isCollapsed && <span className="flex-1">{item.title}</span>}
+                    {badges[item.title] > 0 && (
+                      <span
+                        className={cn(
+                          "flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-xs font-medium text-white",
+                          isCollapsed ? "absolute -right-1 -top-1" : "ml-auto"
+                        )}
+                      >
+                        {badges[item.title] > 99 ? "99+" : badges[item.title]}
+                      </span>
+                    )}
                   </Link>
                 ))}
               </div>

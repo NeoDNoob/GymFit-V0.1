@@ -12,6 +12,7 @@ import axios from "axios"
 import { format } from "date-fns"
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar"
 import { toast } from "sonner"
+import { sameId } from "@/lib/schedule"
 
 const TrainorDashboard = () => {
   const { user } = useAuth()
@@ -24,6 +25,14 @@ const TrainorDashboard = () => {
     cancelledSessions: 0,
   })
   const navigate = useNavigate()
+
+  const role = user?.role?.toLowerCase()
+  const isClient = role === "trainee" || role === "client"
+  const isTrainer = role === "trainer" || role === "trainor"
+  const base = isClient ? "/client" : isTrainer ? "/trainer" : `/${role}`
+  const hasSchedule = isClient || isTrainer
+  const otherLabel = isClient ? "Trainer" : "Trainee"
+  const otherKey = isClient ? "trainerId" : "traineeId"
 
   useEffect(() => {
     fetchAppointments()
@@ -38,11 +47,12 @@ const TrainorDashboard = () => {
 
   const fetchTrainees = async () => {
     try {
-      const response = await axios.get("http://localhost:3001/users?role=trainee")
-      setTrainees(response.data)
+      const roles = isClient ? ["trainer", "trainor"] : ["trainee", "client"]
+      const results = await Promise.all(roles.map((r) => axios.get(`http://localhost:3001/users?role=${r}`)))
+      setTrainees(results.flatMap((r) => r.data))
     } catch (error) {
-      console.error("Error fetching trainees:", error)
-      toast.error("Failed to load trainees")
+      console.error("Error fetching users:", error)
+      toast.error(`Failed to load ${otherLabel.toLowerCase()}s`)
     }
   }
 
@@ -145,7 +155,7 @@ const TrainorDashboard = () => {
     <div className="space-y-6">
       <div className="flex flex-col space-y-2">
         <h2 className="text-3xl font-bold tracking-tight">Welcome back, {user?.name}!</h2>
-        <p className="text-muted-foreground">Here's an overview of your training schedule and trainees.</p>
+        <p className="text-muted-foreground">Here's an overview of your training schedule and {otherLabel.toLowerCase()}s.</p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -215,7 +225,7 @@ const TrainorDashboard = () => {
                 })
                 .sort((a, b) => new Date(`2000-01-01T${a.startTime}`) - new Date(`2000-01-01T${b.startTime}`))
                 .map((appointment) => {
-                  const trainee = trainees.find((t) => t.id === appointment.traineeId)
+                  const trainee = trainees.find((t) => sameId(t.id, appointment[otherKey]))
                   const sessionStatus = getSessionStatus(appointment)
                   return (
                     <div key={appointment.id} className="flex items-center space-x-4 rounded-md border p-4">
@@ -226,7 +236,7 @@ const TrainorDashboard = () => {
                         </Avatar>
                       </div>
                       <div className="flex-1 space-y-1">
-                        <p className="text-sm font-medium leading-none">{trainee?.name || "Unknown Trainee"}</p>
+                        <p className="text-sm font-medium leading-none">{trainee?.name || `Unknown ${otherLabel}`}</p>
                         <p className="text-sm text-muted-foreground">
                           {formatTimeRange(appointment.startTime, appointment.endTime)}
                         </p>
@@ -253,9 +263,11 @@ const TrainorDashboard = () => {
               }).length === 0 && (
                 <div className="flex flex-col items-center justify-center h-24 space-y-2">
                   <p className="text-sm text-muted-foreground">No sessions scheduled for today</p>
-                  <Button size="sm" onClick={() => navigate("/trainer/schedule")}>
-                    View Schedule
-                  </Button>
+                  {hasSchedule && (
+                    <Button size="sm" onClick={() => navigate(`${base}/schedule`)}>
+                      View Schedule
+                    </Button>
+                    )}
                 </div>
               )}
             </div>
@@ -264,17 +276,17 @@ const TrainorDashboard = () => {
 
         <Card className="col-span-1">
           <CardHeader>
-            <CardTitle>Your Trainees</CardTitle>
-            <CardDescription>Trainees you're currently training</CardDescription>
+            <CardTitle>Your {otherLabel}s</CardTitle>
+            <CardDescription>{isClient ? "Trainers you train with" : "Trainees you're currently training"}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
               {appointments
                 .filter(app => app.status === "scheduled" || (app.status !== "cancelled" && app.status !== "declined" && new Date(`${app.date}T${app.startTime}`) < new Date()))
-                .map((app) => app.traineeId)
+                .map((app) => app[otherKey])
                 .filter((traineeId, index, self) => self.indexOf(traineeId) === index)
                 .map((traineeId) => {
-                  const trainee = trainees.find((t) => t.id === traineeId)
+                  const trainee = trainees.find((t) => sameId(t.id, traineeId))
                   if (!trainee) return null
                   return (
                     <div key={trainee.id} className="flex items-center space-x-4 rounded-md border p-4">
@@ -286,9 +298,9 @@ const TrainorDashboard = () => {
                       </div>
                       <div>
                         <p className="text-sm font-medium leading-none">{trainee.name}</p>
-                        <p className="text-sm text-muted-foreground">Trainee</p>
+                        <p className="text-sm text-muted-foreground">{otherLabel}</p>
                       </div>
-                      <Button size="sm" variant="ghost" onClick={() => navigate(`/trainer/chat?traineeId=${trainee.id}`)}>
+                      <Button size="sm" variant="ghost" onClick={() => navigate(`${base}/chat?userId=${trainee.id}`)}>
                         <MessageSquare className="h-4 w-4 text-red-600" />
                       </Button>
                     </div>
@@ -297,20 +309,20 @@ const TrainorDashboard = () => {
 
               {appointments
                 .filter(app => app.status === "scheduled" || (app.status !== "cancelled" && app.status !== "declined" && new Date(`${app.date}T${app.startTime}`) < new Date()))
-                .map((app) => app.traineeId)
+                .map((app) => app[otherKey])
                 .filter((traineeId, index, self) => self.indexOf(traineeId) === index).length === 0 && (
                 <div className="flex items-center justify-center h-24">
-                  <p className="text-sm text-muted-foreground">No active trainees</p>
+                  <p className="text-sm text-muted-foreground">No active {otherLabel.toLowerCase()}s</p>
                 </div>
               )}
 
               {appointments
                 .filter(app => app.status === "scheduled" || (app.status !== "cancelled" && app.status !== "declined" && new Date(`${app.date}T${app.startTime}`) < new Date()))
-                .map((app) => app.traineeId)
-                .filter((traineeId, index, self) => self.indexOf(traineeId) === index).length > 5 && (
-                <Button variant="outline" className="w-full" onClick={() => navigate("/trainor/trainees")}>
-                  View All Trainees
-                </Button>
+                .map((app) => app[otherKey])
+                .filter((traineeId, index, self) => self.indexOf(traineeId) === index).length > 5 && hasSchedule && (
+                  <Button variant="outline" className="w-full" onClick={() => navigate(`${base}/schedule`)}>
+                    View All {otherLabel}s
+                  </Button>
               )}
             </div>
           </CardContent>
@@ -336,12 +348,12 @@ const TrainorDashboard = () => {
               })
               .sort((a, b) => new Date(`${a.date}T${a.startTime}`) - new Date(`${b.date}T${b.startTime}`))
               .map((appointment) => {
-                const trainee = trainees.find((t) => t.id === appointment.traineeId)
+                const trainee = trainees.find((t) => sameId(t.id, appointment[otherKey]))
                 return (
                   <div key={appointment.id} className="flex flex-col space-y-2 rounded-md border p-4">
                     <div className="flex justify-between items-start">
                       <div className="space-y-1">
-                        <p className="font-medium">Session with {trainee?.name || "Unknown Trainee"}</p>
+                        <p className="font-medium">Session with {trainee?.name || `Unknown ${otherLabel}`}</p>
                         <div className="flex items-center text-sm text-muted-foreground">
                           <Calendar className="mr-1 h-4 w-4 text-red-600" />
                           {format(new Date(appointment.date), "MMMM d, yyyy")}
@@ -375,9 +387,11 @@ const TrainorDashboard = () => {
             }).length === 0 && (
               <div className="flex flex-col items-center justify-center h-24 space-y-2">
                 <p className="text-sm text-muted-foreground">No upcoming sessions in the next 7 days</p>
-                <Button size="sm" onClick={() => navigate("/trainer/schedule")}>
-                  View Full Schedule
-                </Button>
+                {hasSchedule && (
+                  <Button size="sm" onClick={() => navigate(`${base}/schedule`)}>
+                    View Full Schedule
+                  </Button>
+                  )}
               </div>
             )}
           </div>

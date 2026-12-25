@@ -32,6 +32,11 @@ const DashboardLayout = () => {
   const isMobile = useIsMobile();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
+  // Close the mobile menu after a link in it opens a page
+  useEffect(() => {
+    setMobileSidebarOpen(false)
+  }, [location.pathname])
+
   // Add debug logging
   useEffect(() => {
     console.log('DashboardLayout mounted')
@@ -69,7 +74,7 @@ const DashboardLayout = () => {
             <div className="flex h-screen w-full bg-background">
               {/* Sidebar for desktop */}
               {!isMobile && (
-                <div className={`fixed h-full transition-all duration-300 ${isCollapsed ? 'w-20' : 'w-64'}`}>
+                <div className={`fixed inset-y-0 left-0 z-50 bg-background transition-all duration-300 ${isCollapsed ? 'w-20' : 'w-64'}`}>
                   <AppSidebar isCollapsed={isCollapsed} onCollapse={() => setIsCollapsed(!isCollapsed)} />
                 </div>
               )}
@@ -82,16 +87,16 @@ const DashboardLayout = () => {
                 </Sheet>
               )}
               {/* Main Content */}
-              <div className={`flex-1 flex flex-col min-h-0 transition-all duration-300 ${!isMobile ? (isCollapsed ? 'ml-20' : 'ml-64') : ''}`}>
+              <div className={`flex-1 flex flex-col min-w-0 min-h-0 transition-all duration-300 ${!isMobile ? (isCollapsed ? 'ml-20' : 'ml-64') : ''}`}>
                 {/* Header */}
-                <header className="sticky top-0 z-40 h-16 border-b bg-gradient-to-br from-primary via-primary-dark to-black">
+                <header className="sticky top-0 z-40 h-16 border-b bg-gradient-to-r from-primary to-primary-dark shadow-sm">
                   <div className="flex h-full items-center justify-between px-6">
                     <div className="flex items-center gap-2">
                       {/* Sidebar trigger for desktop */}
                       {!isMobile && (
                         <button
                           onClick={() => setIsCollapsed((prev) => !prev)}
-                          className="mr-2 p-2 rounded-md hover:bg-accent focus:outline-none text-white transition-colors relative overflow-hidden"
+                          className="mr-2 p-2 rounded-md hover:bg-white/15 focus:outline-none text-white transition-colors relative overflow-hidden"
                           aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
                         >
                           <span className="sr-only">Toggle Sidebar</span>
@@ -106,32 +111,13 @@ const DashboardLayout = () => {
                         </button>
                       )}
                       {isMobile && (
-                        <button onClick={() => setMobileSidebarOpen(true)} className="mr-2 p-2 rounded-md hover:bg-accent focus:outline-none">
+                        <button onClick={() => setMobileSidebarOpen(true)} className="mr-2 p-2 rounded-md hover:bg-white/15 focus:outline-none text-white">
                           <Menu className="h-6 w-6" />
                         </button>
                       )}
-                      {/* Marquee effect on mobile, normal on desktop */}
-                      <div className="relative max-w-[10rem] overflow-hidden sm:max-w-none sm:overflow-visible">
-                        <span
-                          className="inline-block whitespace-nowrap text-xl font-semibold text-white drop-shadow sm:hidden"
-                          style={{
-                            animation: 'marquee 8s linear infinite',
-                            minWidth: '100%',
-                          }}
-                        >
-                          GymFit: Gym Management System for Gym Amsterdam
-                        </span>
-                        <span className="hidden sm:inline text-xl font-semibold text-white drop-shadow">
-                          GymFit: Gym Management System for Gym Amsterdam
-                        </span>
-                        <style>
-                          {`
-                            @keyframes marquee {
-                              0% { transform: translateX(100%); }
-                              100% { transform: translateX(-100%); }
-                            }
-                          `}
-                        </style>
+                      <div className="min-w-0 leading-tight text-white">
+                        <p className="truncate text-base font-semibold sm:text-lg">Gym Amsterdam</p>
+                        <p className="hidden text-xs text-white/75 sm:block">GymFit management system</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 sm:gap-4">
@@ -141,9 +127,9 @@ const DashboardLayout = () => {
                           <NotificationsPopover compact />
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <button className="flex items-center rounded-full hover:bg-accent hover:text-accent-foreground p-1 transition-colors text-white">
+                              <button className="flex items-center rounded-full hover:bg-white/15 p-1 transition-colors text-white">
                                 <Avatar className="h-8 w-8">
-                                  <AvatarImage src={user?.photoURL} />
+                                  <AvatarImage src={user?.avatar || user?.photoURL} />
                                   <AvatarFallback>
                                     {user?.name?.charAt(0) || user?.email?.charAt(0)}
                                   </AvatarFallback>
@@ -178,9 +164,9 @@ const DashboardLayout = () => {
                           <NotificationsPopover className="text-white" />
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <button className="flex items-center gap-2 rounded-full hover:bg-accent hover:text-accent-foreground p-2 transition-colors text-white">
+                              <button className="flex items-center gap-2 rounded-full hover:bg-white/15 p-2 transition-colors text-white">
                                 <Avatar className="h-8 w-8">
-                                  <AvatarImage src={user?.photoURL} />
+                                  <AvatarImage src={user?.avatar || user?.photoURL} />
                                   <AvatarFallback>
                                     {user?.name?.charAt(0) || user?.email?.charAt(0)}
                                   </AvatarFallback>
@@ -215,8 +201,10 @@ const DashboardLayout = () => {
                   </div>
                 </header>
                 {/* Main Content Area */}
-                <main className="flex-1 overflow-y-auto p-6">
-                  <Outlet />
+                <main className="app-main flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+                  <div className="mx-auto w-full max-w-7xl">
+                    <Outlet />
+                  </div>
                 </main>
               </div>
             </div>

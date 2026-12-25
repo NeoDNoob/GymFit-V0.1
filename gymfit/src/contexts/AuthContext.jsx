@@ -12,6 +12,8 @@ const AuthContext = createContext({
   login: async () => {},
   register: async () => {},
   logout: () => {},
+  updateUser: async () => false,
+  changePassword: async () => false,
 })
 
 // Custom hook for using the auth context
@@ -135,6 +137,65 @@ export const AuthProvider = ({ children }) => {
     toast.success("Logged out successfully")
   }
 
+  // Update the signed-in user's own profile/settings (never touches the password)
+  const updateUser = async (updates) => {
+    if (!user) return false
+    try {
+      const { password: _ignored, id: _id, role: _role, ...safe } = updates
+
+      if (safe.username && safe.username !== user.username) {
+        const res = await axios.get(`http://localhost:3001/users?username=${encodeURIComponent(safe.username)}`)
+        if (res.data.some((u) => String(u.id) !== String(user.id))) {
+          toast.error("Username already taken")
+          return false
+        }
+      }
+
+      if (safe.email && safe.email !== user.email) {
+        const res = await axios.get(`http://localhost:3001/users?email=${encodeURIComponent(safe.email)}`)
+        if (res.data.some((u) => String(u.id) !== String(user.id))) {
+          toast.error("Email already in use")
+          return false
+        }
+      }
+
+      const response = await axios.patch(`http://localhost:3001/users/${user.id}`, {
+        ...safe,
+        updatedAt: new Date().toISOString(),
+      })
+
+      const { password: _, ...userWithoutPassword } = response.data
+      setUser(userWithoutPassword)
+      localStorage.setItem("gymfit-user", JSON.stringify(userWithoutPassword))
+      return true
+    } catch (error) {
+      console.error("Update user error:", error)
+      toast.error("Failed to save changes")
+      return false
+    }
+  }
+
+  const changePassword = async (currentPassword, newPassword) => {
+    if (!user) return false
+    try {
+      const response = await axios.get(`http://localhost:3001/users/${user.id}`)
+      if (response.data.password !== currentPassword) {
+        toast.error("Current password is incorrect")
+        return false
+      }
+      await axios.patch(`http://localhost:3001/users/${user.id}`, {
+        password: newPassword,
+        updatedAt: new Date().toISOString(),
+      })
+      toast.success("Password updated")
+      return true
+    } catch (error) {
+      console.error("Change password error:", error)
+      toast.error("Failed to update password")
+      return false
+    }
+  }
+
   // Verify user session function defined at the top level
   const verifyUser = async () => {
     if (!user) return
@@ -163,6 +224,8 @@ export const AuthProvider = ({ children }) => {
     login,
     register,
     logout,
+    updateUser,
+    changePassword,
   }
 
   return (

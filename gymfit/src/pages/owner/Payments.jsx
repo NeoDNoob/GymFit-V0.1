@@ -138,7 +138,7 @@ const OwnerPayments = () => {
     let filtered = [...appointments]
 
     // Filter out cancelled and declined sessions
-    filtered = filtered.filter((app) => app.status !== "cancelled" && app.status !== "declined")
+    filtered = filtered.filter((app) => !["cancelled", "declined", "pending"].includes(app.status))
 
     // Filter by date range
     const today = new Date()
@@ -236,6 +236,11 @@ const OwnerPayments = () => {
   }
 
   const handleAddPayment = async () => {
+    if (!paymentData.traineeId || !paymentData.trainorId || !paymentData.date) {
+      toast.error("Select a trainee, trainor and date")
+      return
+    }
+
     try {
       setLoading(true)
 
@@ -244,7 +249,11 @@ const OwnerPayments = () => {
         traineeId: paymentData.traineeId,
         trainorId: paymentData.trainorId,
         date: paymentData.date,
+        trainerId: paymentData.trainorId, // schedules and reports use trainerId
         time: "12:00:00", // Default time
+        startTime: "12:00:00",
+        endTime: "13:00:00",
+        amount: paymentData.amount,
         type: "Personal Training",
         status: "completed",
         isPaid: true,

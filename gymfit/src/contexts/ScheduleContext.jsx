@@ -2,8 +2,37 @@
 
 import { createContext, useContext, useState, useEffect, useRef } from "react"
 import axios from "axios"
+import { useLiveUpdates } from "../hooks/use-live-updates"
 import { toast } from "sonner"
 import { useAuth } from "./AuthContext"
+import { sameId, missingFields, normalize, findConflict, startsInFuture } from "../lib/schedule"
+
+const API = "http://localhost:3001"
+
+// Best effort: a failed notification must not report a saved booking/cancellation as failed
+const notify = async (userIds, type, message) => {
+  try {
+    const [admins, owners] = await Promise.all([
+      axios.get(`${API}/users?role=admin`),
+      axios.get(`${API}/users?role=owner`),
+    ])
+    const staff = [...admins.data, ...owners.data].map((u) => ({ userId: u.id, type: message.staffType, text: message.staff }))
+    const direct = userIds.map((userId) => ({ userId, type, text: message.direct }))
+    await Promise.all(
+      [...direct, ...staff].map((n) =>
+        axios.post(`${API}/notifications`, {
+          userId: n.userId,
+          type: n.type,
+          message: n.text,
+          isRead: false,
+          createdAt: new Date().toISOString(),
+        }),
+      ),
+    )
+  } catch (error) {
+    console.error("Error sending notifications:", error)
+  }
+}
 
 const ScheduleContext = createContext()
 
@@ -24,6 +53,8 @@ export const ScheduleProvider = ({ children }) => {
       pollingInterval.current = setInterval(() => {
         fetchAppointments(true)
       }, 10000) // Poll every 10 seconds
+    } else {
+      setAppointments([])
     }
 
     return () => {
@@ -34,33 +65,28 @@ export const ScheduleProvider = ({ children }) => {
   }, [user, refreshTrigger])
 
   const fetchAppointments = async (silent = false) => {
+    if (!user) return
     try {
       if (!silent) setLoading(true)
-      let url = "http://localhost:3001/appointments"
+      const response = await axios.get(`${API}/appointments`)
 
-      // Filter appointments based on user role and relationships
-      if (user.role === "trainee" || user.role === "client") {
-        url += `?traineeId=${user.id}`
-      } else if (user.role === "trainer" || user.role === "trainor") {
-        url += `?trainerId=${user.id}`
-      }
-
-      const response = await axios.get(url)
-
-      // Filter appointments to ensure they belong to the current user
-      const filteredAppointments = response.data.filter(appointment => {
-        if (user.role === "trainee" || user.role === "client") {
-          return appointment.traineeId === user.id
-        } else if (user.role === "trainer" || user.role === "trainor") {
-          return appointment.trainerId === user.id
+      // Repair older records once, so pages that read the database directly work too
+      response.data.forEach((a) => {
+        const patch = missingFields(a)
+        if (Object.keys(patch).length > 0) {
+          axios.patch(`${API}/appointments/${a.id}`, patch).catch((e) => console.error("Repair failed:", e))
         }
-        return false
       })
 
-      // Only update state if there are changes
-      if (JSON.stringify(filteredAppointments) !== JSON.stringify(appointments)) {
-        setAppointments(filteredAppointments)
-      }
+      const role = user.role?.toLowerCase()
+      const mine = response.data.map(normalize).filter((a) => {
+        if (role === "trainee" || role === "client") return sameId(a.traineeId, user.id)
+        if (role === "trainer" || role === "trainor") return sameId(a.trainerId, user.id)
+        return true // admin and owner see everything
+      })
+
+      // Compare against the latest state, not the one captured by the polling interval
+      setAppointments((prev) => (JSON.stringify(prev) === JSON.stringify(mine) ? prev : mine))
     } catch (error) {
       console.error("Error fetching appointments:", error)
       if (!silent) toast.error("Failed to load appointments")
@@ -68,6 +94,8 @@ export const ScheduleProvider = ({ children }) => {
       if (!silent) setLoading(false)
     }
   }
+
+  useLiveUpdates(() => fetchAppointments(true))
 
   const refreshAppointments = () => {
     setRefreshTrigger((prev) => prev + 1)
@@ -77,139 +105,78 @@ export const ScheduleProvider = ({ children }) => {
     try {
       setLoading(true)
 
-      // Check for conflicts
-      const conflictCheck = await axios.get(
-        `http://localhost:3001/appointments?date=${appointmentData.date}&trainerId=${appointmentData.trainerId}`,
-      )
-
-      // Check if there are any overlapping appointments
-      const hasConflict = conflictCheck.data.some((existingAppointment) => {
-        if (existingAppointment.status === "cancelled") return false;
-        
-        const existingStart = new Date(`${existingAppointment.date}T${existingAppointment.startTime}`);
-        const existingEnd = new Date(`${existingAppointment.date}T${existingAppointment.endTime}`);
-        const newStart = new Date(`${appointmentData.date}T${appointmentData.startTime}`);
-        const newEnd = new Date(`${appointmentData.date}T${appointmentData.endTime}`);
-        
-        return (newStart < existingEnd && newEnd > existingStart);
-      });
-
-      if (hasConflict) {
-        toast.error("This time slot overlaps with an existing appointment");
-        return false;
+      const trainer = (await axios.get(`${API}/users/${appointmentData.trainerId}`)).data
+      const booking = {
+        ...appointmentData,
+        trainerId: trainer.id,
+        traineeId: user.id,
+        time: appointmentData.startTime, // dashboards, payments and staff pages read `time`
+        status: "pending", // waits for the trainer's approval
+        createdAt: new Date().toISOString(),
       }
 
-      // Get trainee name for notification
-      const traineeResponse = await axios.get(`http://localhost:3001/users/${user.id}`);
-      const traineeName = traineeResponse.data.name;
+      const existing = (await axios.get(`${API}/appointments`)).data
+      const taken = "That time is already booked. Please choose another."
+      if (findConflict(existing, booking)) {
+        toast.error(taken)
+        return false
+      }
 
-      // Get trainer name for notification
-      const trainerResponse = await axios.get(`http://localhost:3001/users/${appointmentData.trainerId}`);
-      const trainerName = trainerResponse.data.name;
+      const response = await axios.post(`${API}/appointments`, booking)
 
-      // Create appointment with scheduled status
-      const response = await axios.post("http://localhost:3001/appointments", {
-        ...appointmentData,
-        traineeId: user.id,
-        status: "scheduled", // Set status directly to scheduled
-        createdAt: new Date().toISOString(),
-      });
+      // Two people can pass the check at once: the earlier booking wins, the later one is removed
+      const mineFirst = (other) => `${booking.createdAt}|${response.data.id}` < `${other.createdAt}|${other.id}`
+      const after = (await axios.get(`${API}/appointments`)).data
+      const rival = findConflict(after, response.data)
+      if (rival && !mineFirst(rival)) {
+        await axios.delete(`${API}/appointments/${response.data.id}`)
+        toast.error(taken)
+        return false
+      }
+      setAppointments((prev) => [...prev, response.data])
+      toast.success("Request sent. Waiting for your trainer to approve it.")
 
-      // Update local state immediately for real-time feel
-      setAppointments((prev) => [...prev, response.data]);
-      toast.success("Session booked successfully");
-
-      // Create notification for trainer
-      await axios.post("http://localhost:3001/notifications", {
-        userId: appointmentData.trainerId,
-        type: "session_booked",
-        message: `${traineeName} has booked a ${appointmentData.trainingRegime} session on ${appointmentData.date} from ${appointmentData.startTime} to ${appointmentData.endTime}`,
-        isRead: false,
-        createdAt: new Date().toISOString(),
-      });
-
-      // Get all admins and owners
-      const adminsResponse = await axios.get("http://localhost:3001/users?role=admin");
-      const ownersResponse = await axios.get("http://localhost:3001/users?role=owner");
-      const adminsAndOwners = [...adminsResponse.data, ...ownersResponse.data];
-
-      // Create notifications for admins and owners
-      await Promise.all(
-        adminsAndOwners.map((admin) =>
-          axios.post("http://localhost:3001/notifications", {
-            userId: admin.id,
-            type: "session_booked",
-            message: `${traineeName} has successfully booked a ${appointmentData.trainingRegime} session with ${trainerName} on ${appointmentData.date} from ${appointmentData.startTime} to ${appointmentData.endTime}`,
-            isRead: false,
-            createdAt: new Date().toISOString(),
-          })
-        )
-      );
-
-      return true;
+      const when = `on ${booking.date} from ${booking.startTime.slice(0, 5)} to ${booking.endTime.slice(0, 5)}`
+      await notify([trainer.id], "session_requested", {
+        direct: `${user.name} has requested a ${booking.trainingRegime} session ${when}`,
+        staffType: "session_requested",
+        staff: `${user.name} requested a ${booking.trainingRegime} session with ${trainer.name} ${when}`,
+      })
+      return true
     } catch (error) {
-      console.error("Error booking appointment:", error);
-      toast.error("Failed to book session");
-      return false;
+      console.error("Error booking appointment:", error)
+      toast.error("Failed to book session")
+      return false
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   const cancelAppointment = async (appointmentId) => {
     try {
       setLoading(true)
+      const appointment = normalize((await axios.get(`${API}/appointments/${appointmentId}`)).data)
 
-      // Get appointment details first
-      const appointmentResponse = await axios.get(`http://localhost:3001/appointments/${appointmentId}`)
-      const appointment = appointmentResponse.data
+      // Re-check the saved record: it may have changed since the page loaded
+      const involved = sameId(appointment.traineeId, user.id) || sameId(appointment.trainerId, user.id)
+      if (!involved || !["pending", "scheduled"].includes(appointment.status) || !startsInFuture(appointment)) {
+        toast.error("This session can no longer be cancelled")
+        fetchAppointments(true)
+        return false
+      }
 
-      // Get user name for notification
-      const userResponse = await axios.get(`http://localhost:3001/users/${user.id}`)
-      const userName = userResponse.data.name
-
-      // Get other user's name for notification
-      const otherUserId = user.role === "trainee" ? appointment.trainerId : appointment.traineeId
-      const otherUserResponse = await axios.get(`http://localhost:3001/users/${otherUserId}`)
-      const otherUserName = otherUserResponse.data.name
-
-      // Update appointment status
-      await axios.patch(`http://localhost:3001/appointments/${appointmentId}`, {
-        status: "cancelled",
-      })
-
-      // Update local state immediately
-      setAppointments(appointments.map((app) => (app.id === appointmentId ? { ...app, status: "cancelled" } : app)))
-
-      // Create notification for the other party
-      const notifyUserId = user.role === "trainee" ? appointment.trainerId : appointment.traineeId
-      await axios.post("http://localhost:3001/notifications", {
-        userId: notifyUserId,
-        type: "session_cancelled",
-        message: `${userName} cancelled the session scheduled for ${appointment.date} at ${appointment.time}`,
-        isRead: false,
-        createdAt: new Date().toISOString(),
-      })
-
-      // Notify admins and owners
-      const adminsResponse = await axios.get("http://localhost:3001/users?role=admin")
-      const ownersResponse = await axios.get("http://localhost:3001/users?role=owner")
-      const adminsAndOwners = [...adminsResponse.data, ...ownersResponse.data]
-
-      // Create notifications for admins and owners
-      await Promise.all(
-        adminsAndOwners.map((admin) =>
-          axios.post("http://localhost:3001/notifications", {
-            userId: admin.id,
-            type: "session_cancelled_admin",
-            message: `${userName} cancelled their session with ${otherUserName} on ${appointment.date} at ${appointment.time}`,
-            isRead: false,
-            createdAt: new Date().toISOString(),
-          })
-        )
-      )
-
+      await axios.patch(`${API}/appointments/${appointmentId}`, { status: "cancelled" })
+      setAppointments((prev) => prev.map((a) => (sameId(a.id, appointmentId) ? { ...a, status: "cancelled" } : a)))
       toast.success("Session cancelled successfully")
+
+      // Notify whoever did not do the cancelling
+      const others = [appointment.trainerId, appointment.traineeId].filter((id) => !sameId(id, user.id))
+      const when = `on ${appointment.date} at ${String(appointment.startTime).slice(0, 5)}`
+      await notify(others, "session_cancelled", {
+        direct: `${user.name} cancelled the session scheduled ${when}`,
+        staffType: "session_cancelled_admin",
+        staff: `${user.name} cancelled a session scheduled ${when}`,
+      })
       return true
     } catch (error) {
       console.error("Error cancelling appointment:", error)
@@ -217,6 +184,45 @@ export const ScheduleProvider = ({ children }) => {
       return false
     } finally {
       setLoading(false)
+    }
+  }
+
+  const respondToAppointment = async (appointmentId, approve) => {
+    try {
+      const all = (await axios.get(`${API}/appointments`)).data.map(normalize)
+      const appointment = all.find((a) => sameId(a.id, appointmentId))
+
+      if (!appointment || !sameId(appointment.trainerId, user.id) || appointment.status !== "pending") {
+        toast.error("This request is no longer pending")
+        fetchAppointments(true)
+        return false
+      }
+      if (approve && !startsInFuture(appointment)) {
+        toast.error("This time has already passed")
+        return false
+      }
+      if (approve && findConflict(all.filter((a) => a.status === "scheduled"), appointment)) {
+        toast.error("Another approved session already uses this time")
+        return false
+      }
+
+      const status = approve ? "scheduled" : "declined"
+      await axios.patch(`${API}/appointments/${appointmentId}`, { status })
+      setAppointments((prev) => prev.map((a) => (sameId(a.id, appointmentId) ? { ...a, status } : a)))
+      toast.success(approve ? "Session approved" : "Session declined")
+
+      const verb = approve ? "approved" : "declined"
+      const when = `on ${appointment.date} at ${String(appointment.startTime).slice(0, 5)}`
+      await notify([appointment.traineeId], approve ? "session_accepted" : "session_declined", {
+        direct: `${user.name} ${verb} your session ${when}`,
+        staffType: approve ? "session_accepted" : "session_declined_admin",
+        staff: `${user.name} ${verb} a session ${when}`,
+      })
+      return true
+    } catch (error) {
+      console.error("Error responding to request:", error)
+      toast.error("Failed to update the request")
+      return false
     }
   }
 
@@ -254,6 +260,7 @@ export const ScheduleProvider = ({ children }) => {
     refreshAppointments,
     bookAppointment,
     cancelAppointment,
+    respondToAppointment,
     markAsPaid,
   }
 
