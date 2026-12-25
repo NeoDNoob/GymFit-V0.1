@@ -93,7 +93,41 @@
     }
   ],
   "signup-requests": [],
-  "appointments": [],
+  "appointments": [
+    {
+      "trainerId": "2",
+      "trainingRegime": "recovery",
+      "startTime": "18:00:00",
+      "endTime": "19:00:00",
+      "date": "2026-12-24",
+      "type": "Personal Training",
+      "notes": "",
+      "isPaid": false,
+      "traineeId": "4",
+      "time": "18:00:00",
+      "status": "cancelled",
+      "createdAt": "2026-12-24T09:22:03.329Z",
+      "id": "XkP1DtnIA3k"
+    },
+    {
+      "trainerId": "2",
+      "trainingRegime": "lower_body",
+      "startTime": "18:00:00",
+      "endTime": "19:00:00",
+      "date": "2026-12-24",
+      "type": "Personal Training",
+      "notes": "",
+      "isPaid": true,
+      "traineeId": "4",
+      "time": "18:00:00",
+      "status": "pending",
+      "createdAt": "2026-12-24T09:38:18.087Z",
+      "id": "5Xq90_6Jb9A",
+      "paidAt": "2026-12-24T09:40:37.441Z",
+      "paymentMethod": "cash",
+      "amount": ""
+    }
+  ],
   "conversations": [
     {
       "id": "6bb0",
@@ -104,6 +138,102 @@
       "lastMessage": "hello",
       "lastMessageTime": "2025-08-11T14:31:15.315Z",
       "createdAt": "2025-08-11T13:31:24.545Z"
+    },
+    {
+      "participants": [
+        "3",
+        "4"
+      ],
+      "lastMessageTime": "2026-12-19T07:37:32.564Z",
+      "createdAt": "2026-12-19T07:37:32.565Z",
+      "id": "llpMdUOG8Xc"
+    },
+    {
+      "participants": [
+        "3",
+        "5"
+      ],
+      "lastMessageTime": "2026-12-19T07:37:36.249Z",
+      "createdAt": "2026-12-19T07:37:36.249Z",
+      "id": "i9hleN2k1A8"
+    },
+    {
+      "participants": [
+        "3",
+        "4"
+      ],
+      "lastMessageTime": "2026-12-19T07:37:36.771Z",
+      "createdAt": "2026-12-19T07:37:36.771Z",
+      "id": "153qyGHNRCY"
+    },
+    {
+      "participants": [
+        "3",
+        "5"
+      ],
+      "lastMessageTime": "2026-12-19T07:37:37.129Z",
+      "createdAt": "2026-12-19T07:37:37.129Z",
+      "id": "RPPplIgsSjA"
+    },
+    {
+      "participants": [
+        "3",
+        "e6df"
+      ],
+      "lastMessageTime": "2026-12-19T07:37:37.473Z",
+      "createdAt": "2026-12-19T07:37:37.473Z",
+      "id": "vdDkEw4Tyi0"
+    },
+    {
+      "participants": [
+        "3",
+        "4"
+      ],
+      "lastMessageTime": "2026-12-19T07:37:40.503Z",
+      "createdAt": "2026-12-19T07:37:38.443Z",
+      "id": "QyDNQMlFuws"
+    },
+    {
+      "participants": [
+        "6",
+        "4"
+      ],
+      "lastMessageTime": "2026-12-24T09:39:52.351Z",
+      "createdAt": "2026-12-20T06:48:43.886Z",
+      "id": "0CCsTSs9tJ8",
+      "lastMessage": "Yes but no",
+      "lastSenderId": "6"
+    },
+    {
+      "participants": [
+        "1",
+        "4"
+      ],
+      "lastMessageTime": "2026-12-24T09:20:25.325Z",
+      "createdAt": "2026-12-24T09:20:25.325Z",
+      "id": "c44_U0JjWh0"
+    },
+    {
+      "participants": [
+        "2",
+        "4"
+      ],
+      "lastMessageTime": "2026-12-24T09:39:18.240Z",
+      "createdAt": "2026-12-24T09:22:39.172Z",
+      "id": "_Nb-tlHPnrM",
+      "lastMessage": "See you later",
+      "lastSenderId": "2"
+    },
+    {
+      "participants": [
+        "1",
+        "6"
+      ],
+      "lastMessageTime": "2026-12-24T09:41:10.428Z",
+      "createdAt": "2026-12-24T09:40:56.166Z",
+      "id": "qtg6deWTJzw",
+      "lastMessage": "ok",
+      "lastSenderId": "6"
     }
   ],
   "messages": [
@@ -322,9 +452,242 @@
       "content": "i think so",
       "isRead": true,
       "timestamp": "2025-08-11T14:31:15.315Z"
+    },
+    {
+      "conversationId": "QyDNQMlFuws",
+      "senderId": "3",
+      "content": "tite",
+      "isRead": true,
+      "timestamp": "2026-12-19T07:37:40.492Z",
+      "id": "Y6KmcD2Q1Nk"
+    },
+    {
+      "conversationId": "0CCsTSs9tJ8",
+      "senderId": "6",
+      "content": "Hello",
+      "isRead": true,
+      "timestamp": "2026-12-20T06:49:38.613Z",
+      "id": "1FFpgIsfYJg"
+    },
+    {
+      "conversationId": "0CCsTSs9tJ8",
+      "senderId": "6",
+      "content": "About your membership",
+      "isRead": true,
+      "timestamp": "2026-12-20T06:51:49.536Z",
+      "id": "FNPswliSJBw"
+    },
+    {
+      "conversationId": "0CCsTSs9tJ8",
+      "senderId": "4",
+      "content": "what about it?",
+      "isRead": true,
+      "timestamp": "2026-12-20T06:51:55.232Z",
+      "id": "xVq4lYYFMMI"
+    },
+    {
+      "conversationId": "0CCsTSs9tJ8",
+      "senderId": "6",
+      "content": "We decided to end it",
+      "isRead": true,
+      "timestamp": "2026-12-20T06:52:11.207Z",
+      "id": "sdLxZfJWw7c"
+    },
+    {
+      "conversationId": "0CCsTSs9tJ8",
+      "senderId": "4",
+      "content": "?? Why",
+      "isRead": true,
+      "timestamp": "2026-12-20T06:52:18.295Z",
+      "id": "YStO_g01nSY"
+    },
+    {
+      "conversationId": "0CCsTSs9tJ8",
+      "senderId": "6",
+      "content": "Cuz I said so",
+      "isRead": true,
+      "timestamp": "2026-12-20T06:52:31.503Z",
+      "id": "xXc7sIOEFK0"
+    },
+    {
+      "conversationId": "0CCsTSs9tJ8",
+      "senderId": "4",
+      "content": "Can I atleast  get a refund?",
+      "isRead": true,
+      "timestamp": "2026-12-24T07:18:56.663Z",
+      "id": "qrnQXp3AVfI"
+    },
+    {
+      "conversationId": "_Nb-tlHPnrM",
+      "senderId": "2",
+      "content": "Hello",
+      "isRead": true,
+      "timestamp": "2026-12-24T09:22:41.922Z",
+      "id": "tc4xbWJIsXg"
+    },
+    {
+      "conversationId": "_Nb-tlHPnrM",
+      "senderId": "2",
+      "content": "I see you scheduled a training",
+      "isRead": true,
+      "timestamp": "2026-12-24T09:22:48.213Z",
+      "id": "ISWnL0oJfp4"
+    },
+    {
+      "conversationId": "_Nb-tlHPnrM",
+      "senderId": "4",
+      "content": "Yes",
+      "isRead": true,
+      "timestamp": "2026-12-24T09:22:55.072Z",
+      "id": "5TitPohKQF4"
+    },
+    {
+      "conversationId": "_Nb-tlHPnrM",
+      "senderId": "2",
+      "content": "Hey",
+      "isRead": true,
+      "timestamp": "2026-12-24T09:39:04.452Z",
+      "id": "596zrC87sWI"
+    },
+    {
+      "conversationId": "_Nb-tlHPnrM",
+      "senderId": "4",
+      "content": "Hello",
+      "isRead": true,
+      "timestamp": "2026-12-24T09:39:09.780Z",
+      "id": "ykLtGJY46qE"
+    },
+    {
+      "conversationId": "_Nb-tlHPnrM",
+      "senderId": "2",
+      "content": "See you later",
+      "isRead": true,
+      "timestamp": "2026-12-24T09:39:18.240Z",
+      "id": "KbDMyXslPXA"
+    },
+    {
+      "conversationId": "0CCsTSs9tJ8",
+      "senderId": "6",
+      "content": "Yes but no",
+      "isRead": true,
+      "timestamp": "2026-12-24T09:39:52.351Z",
+      "id": "xJFzpUv-VIY"
+    },
+    {
+      "conversationId": "qtg6deWTJzw",
+      "senderId": "1",
+      "content": "Jane has paid bro",
+      "isRead": true,
+      "timestamp": "2026-12-24T09:40:59.860Z",
+      "id": "NqYd1yO2Jcs"
+    },
+    {
+      "conversationId": "qtg6deWTJzw",
+      "senderId": "6",
+      "content": "ok",
+      "isRead": false,
+      "timestamp": "2026-12-24T09:41:10.428Z",
+      "id": "EI41xEFWu14"
     }
   ],
-  "notifications": [],
+  "notifications": [
+    {
+      "userId": "2",
+      "type": "session_booked",
+      "message": "Jane Trainee has booked a full_body session on 2026-12-25 from 14:00:00 to 16:00:00",
+      "isRead": false,
+      "createdAt": "2026-12-24T07:19:26.739Z",
+      "id": "gWQ8cFwZC1c"
+    },
+    {
+      "userId": "1",
+      "type": "session_booked",
+      "message": "Jane Trainee has successfully booked a full_body session with John Trainor on 2026-12-25 from 14:00:00 to 16:00:00",
+      "isRead": false,
+      "createdAt": "2026-12-24T07:19:26.797Z",
+      "id": "WsHwvAL1oAo"
+    },
+    {
+      "userId": "6",
+      "type": "session_booked",
+      "message": "Jane Trainee has successfully booked a full_body session with John Trainor on 2026-12-25 from 14:00:00 to 16:00:00",
+      "isRead": false,
+      "createdAt": "2026-12-24T07:19:26.797Z",
+      "id": "BmA3YRPHgbU"
+    },
+    {
+      "userId": "2",
+      "type": "session_requested",
+      "message": "Jane Trainee has requested a recovery session on 2026-12-24 from 18:00 to 19:00",
+      "isRead": false,
+      "createdAt": "2026-12-24T09:22:03.363Z",
+      "id": "p_FJUhGIjRM"
+    },
+    {
+      "userId": "1",
+      "type": "session_requested",
+      "message": "Jane Trainee requested a recovery session with John Trainor on 2026-12-24 from 18:00 to 19:00",
+      "isRead": false,
+      "createdAt": "2026-12-24T09:22:03.364Z",
+      "id": "aXJmBp7t_qM"
+    },
+    {
+      "userId": "6",
+      "type": "session_requested",
+      "message": "Jane Trainee requested a recovery session with John Trainor on 2026-12-24 from 18:00 to 19:00",
+      "isRead": false,
+      "createdAt": "2026-12-24T09:22:03.364Z",
+      "id": "FLj8g6bxZVA"
+    },
+    {
+      "userId": "2",
+      "type": "session_cancelled",
+      "message": "Jane Trainee cancelled the session scheduled on 2026-12-24 at 18:00",
+      "isRead": false,
+      "createdAt": "2026-12-24T09:38:00.146Z",
+      "id": "fmNUEpmeInI"
+    },
+    {
+      "userId": "1",
+      "type": "session_cancelled_admin",
+      "message": "Jane Trainee cancelled a session scheduled on 2026-12-24 at 18:00",
+      "isRead": false,
+      "createdAt": "2026-12-24T09:38:00.147Z",
+      "id": "fqt5QKlPgD0"
+    },
+    {
+      "userId": "6",
+      "type": "session_cancelled_admin",
+      "message": "Jane Trainee cancelled a session scheduled on 2026-12-24 at 18:00",
+      "isRead": false,
+      "createdAt": "2026-12-24T09:38:00.147Z",
+      "id": "71dYz5laIeE"
+    },
+    {
+      "userId": "2",
+      "type": "session_requested",
+      "message": "Jane Trainee has requested a lower_body session on 2026-12-24 from 18:00 to 19:00",
+      "isRead": false,
+      "createdAt": "2026-12-24T09:38:18.125Z",
+      "id": "NzKzMTkcr1M"
+    },
+    {
+      "userId": "6",
+      "type": "session_requested",
+      "message": "Jane Trainee requested a lower_body session with John Trainor on 2026-12-24 from 18:00 to 19:00",
+      "isRead": false,
+      "createdAt": "2026-12-24T09:38:18.126Z",
+      "id": "EbL6n7gUGHQ"
+    },
+    {
+      "userId": "1",
+      "type": "session_requested",
+      "message": "Jane Trainee requested a lower_body session with John Trainor on 2026-12-24 from 18:00 to 19:00",
+      "isRead": false,
+      "createdAt": "2026-12-24T09:38:18.126Z",
+      "id": "L6savqpi1u0"
+    }
+  ],
   "equipment": [
     {
       "id": "1",
@@ -442,20 +805,26 @@
       "model": "Eagle",
       "serialNumber": "CY-EG-24680",
       "purchaseDate": "2023-05-15",
-      "status": "out_of_order",
-      "lastMaintenance": "2025-04-01",
+      "status": "available",
+      "lastMaintenance": "2026-12-24T09:41:28.356Z",
       "maintenanceLogs": [
         {
           "id": "5",
           "description": "Hydraulic system failure",
           "performedBy": "1",
           "timestamp": "2025-04-01T13:00:00.000Z"
+        },
+        {
+          "id": "1798105288356",
+          "description": "changed the oil\n",
+          "performedBy": "6",
+          "timestamp": "2026-12-24T09:41:28.356Z"
         }
       ],
       "notes": "Waiting for replacement parts",
       "addedBy": "1",
       "createdAt": "2023-05-15T13:00:00.000Z",
-      "updatedAt": "2025-04-11T08:41:02.236Z",
+      "updatedAt": "2026-12-24T09:41:37.216Z",
       "purchasePrice": "5000"
     }
   ],
@@ -480,5 +849,6 @@
       "name": "Accessories",
       "description": "Mats, balls, and other accessories"
     }
-  ]
+  ],
+  "$schema": "./node_modules/json-server/schema.json"
 }

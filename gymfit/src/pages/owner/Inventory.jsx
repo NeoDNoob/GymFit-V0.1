@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useSearchParams } from "react-router-dom"
 import { useAuth } from "../../contexts/AuthContext"
 import { useInventory } from "../../contexts/InventoryContext"
 import { format } from "date-fns"
@@ -58,7 +59,13 @@ const OwnerInventory = () => {
   const [filteredEquipment, setFilteredEquipment] = useState([])
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedCategory, setSelectedCategory] = useState("all")
+  const [searchParams] = useSearchParams()
   const [selectedStatus, setSelectedStatus] = useState("all")
+
+  // The dashboard's Maintenance button links here with ?filter=maintenance
+  useEffect(() => {
+    setSelectedStatus(searchParams.get("filter") === "maintenance" ? "needs_attention" : "all")
+  }, [searchParams])
   const [addEquipmentDialog, setAddEquipmentDialog] = useState(false)
   const [editEquipmentDialog, setEditEquipmentDialog] = useState(false)
   const [deleteEquipmentDialog, setDeleteEquipmentDialog] = useState(false)
@@ -107,7 +114,9 @@ const OwnerInventory = () => {
     }
 
     // Filter by status
-    if (selectedStatus !== "all") {
+    if (selectedStatus === "needs_attention") {
+      filtered = filtered.filter((eq) => eq.status === "maintenance" || eq.status === "out_of_order")
+    } else if (selectedStatus !== "all") {
       filtered = filtered.filter((eq) => eq.status === selectedStatus)
     }
 
@@ -393,6 +402,7 @@ const OwnerInventory = () => {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Status</SelectItem>
+              <SelectItem value="needs_attention">Needs Attention</SelectItem>
               <SelectItem value="available">Available</SelectItem>
               <SelectItem value="maintenance">Maintenance</SelectItem>
               <SelectItem value="out_of_order">Out of Order</SelectItem>

@@ -29,13 +29,15 @@ import {
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { toast } from "sonner"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, useSearchParams } from "react-router-dom"
 import { useIsMobile } from "../../hooks/use-mobile"
 import { TableHeader, TableRow, TableHead } from "@/components/ui/table"
 
 const OwnerMembers = () => {
   const { user } = useAuth()
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const recentOnly = searchParams.get("filter") === "recent"
   const [users, setUsers] = useState([])
   const [filteredUsers, setFilteredUsers] = useState([])
   const [searchQuery, setSearchQuery] = useState("")
@@ -68,7 +70,7 @@ const OwnerMembers = () => {
 
   useEffect(() => {
     filterUsers()
-  }, [users, searchQuery, membershipStatus])
+  }, [users, searchQuery, membershipStatus, recentOnly])
 
   const fetchUsers = async () => {
     try {
@@ -100,6 +102,12 @@ const OwnerMembers = () => {
     // Filter by membership status
     if (membershipStatus !== "all") {
       filtered = filtered.filter((user) => user.status === membershipStatus)
+    }
+
+    // The dashboard's Recent button links here with ?filter=recent
+    if (recentOnly) {
+      const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000
+      filtered = filtered.filter((user) => new Date(user.createdAt).getTime() > weekAgo)
     }
 
     setFilteredUsers(filtered)
@@ -293,6 +301,15 @@ const OwnerMembers = () => {
           Add Member
         </Button>
       </div>
+
+      {recentOnly && (
+        <div className="flex items-center gap-3 text-sm text-muted-foreground">
+          Showing members who joined in the last 7 days
+          <Button variant="outline" size="sm" onClick={() => setSearchParams({})}>
+            Show all
+          </Button>
+        </div>
+      )}
 
       <Card>
         <CardHeader>
@@ -659,4 +676,3 @@ const OwnerMembers = () => {
 }
 
 export default OwnerMembers
-

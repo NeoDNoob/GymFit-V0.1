@@ -92,6 +92,7 @@ const NotificationsPopover = ({ compact = false }) => {
       case 'trainer':
       case 'trainor':
         switch (notification.type) {
+          case "session_booked":
           case "session_requested":
           case "session_accepted":
           case "session_declined":
@@ -106,6 +107,7 @@ const NotificationsPopover = ({ compact = false }) => {
       case 'trainee':
       case 'client':
         switch (notification.type) {
+          case "session_booked":
           case "session_requested":
           case "session_accepted":
           case "session_declined":
